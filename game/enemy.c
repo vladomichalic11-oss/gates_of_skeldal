@@ -27,6 +27,10 @@ static int bestiary_damage_reduction(int i, TMOB *p);
 int mob_is_elite(int i);
 static const void *elite_palette(TMOB *p, const void *base);
 static void respawn_mobs_tick(void);
+static void respawn_legacy_fix(void);
+static char mob_killed_legacy = 0;
+void mob_mark_killed(int i);
+extern char web_respawn_names[512];
 static void kill_log_add(const char *name, int elite, int level);
 static void reward_apply(void);
 
@@ -1389,6 +1393,7 @@ void mob_check_death(int num,TMOB *p)
   bott_draw(0);
   if (p->lives>0) return;
   SEND_LOG("(GAME) Monster killed ... '%s'",p->name);
+  mob_mark_killed(num);
   bestiary_record(num, p);
   ach_event_kill_monster(p->id);
   sect=p->sector;
@@ -2448,6 +2453,8 @@ static TMOB mob_orig[MAX_MOBS];          // monsters as defined by the map
 static char mob_orig_valid[MAX_MOBS];
 static uint8_t mob_respawns[MAX_MOBS];   // how many times each monster of this map was respawned
 static uint8_t mob_elite[MAX_MOBS];      // the respawned monster in this slot is an elite
+static uint8_t mob_killed[MAX_MOBS];     // killed in a fight (only those return; monsters
+                                         // removed by the story or a script stay away)
 static uint32_t respawn_next_check = 0;
 char mob_respawn_on_enter = 0;           // set when the party travels to another map
 
@@ -2479,9 +2486,10 @@ static void scale_mob_stats(TMOB *m, int pct) {
 }
 
 static void respawn_store(void) {
-  uint8_t buf[2*MAX_MOBS];
+  uint8_t buf[3*MAX_MOBS];
   memcpy(buf, mob_respawns, MAX_MOBS);
   memcpy(buf + MAX_MOBS, mob_elite, MAX_MOBS);
+  memcpy(buf + 2*MAX_MOBS, mob_killed, MAX_MOBS);
   temp_storage_store(respawn_storage_name(), buf, sizeof(buf));
 }
 
@@ -2501,12 +2509,20 @@ static void respawn_snapshot(void) {
   }
   memset(mob_respawns, 0, sizeof(mob_respawns));
   memset(mob_elite, 0, sizeof(mob_elite));
+  memset(mob_killed, 0, sizeof(mob_killed));
+  mob_killed_legacy = 0;
   sz = temp_storage_find(respawn_storage_name());
-  if (sz == (int32_t)MAX_MOBS || sz == (int32_t)(2*MAX_MOBS)) {
-      uint8_t buf[2*MAX_MOBS];
+  if (sz == (int32_t)MAX_MOBS || sz == (int32_t)(2*MAX_MOBS) || sz == (int32_t)(3*MAX_MOBS)) {
+      uint8_t buf[3*MAX_MOBS];
       temp_storage_retrieve(respawn_storage_name(), buf, sz);
       memcpy(mob_respawns, buf, MAX_MOBS);
-      if (sz == 2*MAX_MOBS) memcpy(mob_elite, buf + MAX_MOBS, MAX_MOBS);
+      if (sz >= 2*MAX_MOBS) memcpy(mob_elite, buf + MAX_MOBS, MAX_MOBS);
+      if (sz == 3*MAX_MOBS) memcpy(mob_killed, buf + 2*MAX_MOBS, MAX_MOBS);
+      else mob_killed_legacy = 1;
+  } else if (sz < 0 || sz == 0) {
+      // map not seen with respawns yet (older save): all its dead monsters
+      // count as killed, decided once the map state is loaded
+      mob_killed_legacy = 1;
   }
   elite_palette_reset();
   bestiary_build_json();
@@ -2536,6 +2552,7 @@ static int respawn_eligible(int i, int32_t boss_limit) {
   const TMOB *m = mob_orig + i;
   if (!mob_orig_valid[i]) return 0;
   if (mobs[i].vlajky & MOB_LIVE) return 0;
+  if (!mob_killed[i]) return 0;
   if (m->dialog >= 0) return 0;
   // specproc is only a behaviour (opens doors, shouts, shoots, casts...),
   // such monsters may return too
@@ -2597,6 +2614,7 @@ static void respawn_mob(int i) {
   mobs[i].vlajky &= ~MOB_IN_BATTLE;
   mobs[i].vlajky |= MOB_LIVE;
   mobs[i].vlajky2 = 0;
+  mob_killed[i] = 0;
   // stronger with every respawn
   if (mob_respawns[i] < 255) mob_respawns[i]++;
   {
@@ -2632,12 +2650,38 @@ static void respawn_mob(int i) {
 }
 
 // for the web shell: {sequence, returned, dead that can return, too close
-// to the entrance, dead that never return (bosses, guards...)}
+// to the entrance, dead that never return (bosses, guards...)}, names of the
+// returned monsters (windows-1250, one per line)
 int32_t web_respawn_report[5];
+char web_respawn_names[512];
+
+// after the saved state of the map was loaded (st == 0) or not (first visit)
+void respawn_after_map_state(int st) {
+  if (st != 0) mob_killed_legacy = 0;   // first visit: nobody was killed yet
+}
+
+void mob_mark_killed(int i) {
+  if (i < 0 || i >= MAX_MOBS) return;
+  respawn_legacy_fix();
+  if (!mob_killed[i]) { mob_killed[i] = 1; respawn_store(); }
+}
+
+// older saves don't know who was killed: every monster dead at that time counts
+static void respawn_legacy_fix(void) {
+  int i;
+  if (!mob_killed_legacy) return;
+  mob_killed_legacy = 0;
+  for (i = 0; i < MAX_MOBS; i++)
+      if (mob_orig_valid[i] && !(mobs[i].vlajky & MOB_LIVE)) mob_killed[i] = 1;
+  respawn_store();
+}
 
 void respawn_mobs_on_enter(int party_sector) {
   int i, cnt = 0, dead = 0, close = 0, never = 0;
   int32_t boss_limit = respawn_boss_limit();
+  size_t npos = 0;
+  web_respawn_names[0] = 0;
+  respawn_legacy_fix();
   for (i = 0; i < MAX_MOBS; i++) {
       if (!respawn_eligible(i, boss_limit)) {
           if (mob_orig_valid[i] && !(mobs[i].vlajky & MOB_LIVE)) never++;
@@ -2648,6 +2692,13 @@ void respawn_mobs_on_enter(int party_sector) {
       if (rnd(100) >= RESPAWN_ON_ENTER_PERCENT) continue;
       respawn_mob(i);
       cnt++;
+      if (npos < sizeof(web_respawn_names) - 40) {
+          char name[sizeof(mob_orig[i].name) + 1];
+          memcpy(name, mob_orig[i].name, sizeof(mob_orig[i].name));
+          name[sizeof(mob_orig[i].name)] = 0;
+          kamenik2windows(name, (int)strlen(name), name);
+          npos += snprintf(web_respawn_names + npos, sizeof(web_respawn_names) - npos, "%s%s", npos ? "\n" : "", name);
+      }
   }
   if (cnt) refresh_mob_map();
   SEND_LOG("(GAME) Respawn on enter: %d returned, %d dead, %d too close, %d never", cnt, dead, close, never);
@@ -2666,6 +2717,7 @@ static void respawn_mobs_tick(void) {
   int32_t boss_limit;
 
   reward_apply();
+  respawn_legacy_fix();
   if (now < respawn_next_check) return;
   respawn_next_check = now + RESPAWN_STAY_INTERVAL_MS;
   if (battle) return;
