@@ -141,6 +141,28 @@
   .st-btn small { font-size: 12px; color: var(--txt); font-weight: 600; margin-top: 4px; }
   .st-btn.pressed { background: #b8892f; color: #000; }
   @media (orientation: landscape) { .st-btns { grid-template-columns: 1fr; } .st-btn { font-size: 24px; padding: 6px 2px; } }
+  .sheet {
+    position: fixed; z-index: 11; left: 0; right: 0; bottom: 0; max-height: 80dvh;
+    background: #15110b; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+    padding: 12px calc(var(--sr) + 14px) calc(var(--sb) + 14px) calc(var(--sl) + 14px);
+    display: flex; flex-direction: column; box-sizing: border-box;
+  }
+  .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .opt-title { font-size: 12px; opacity: .7; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .opt-seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .opt-seg > div { flex: 1; text-align: center; padding: 10px 4px; font-size: 14px; font-weight: 600; }
+  .opt-seg > div + div { border-left: 1px solid var(--line); }
+  .opt-seg > div.active { background: #b8892f; color: #000; }
+  .opt-desc { font-size: 13px; opacity: .8; margin-top: 6px; }
+  .opt-note { font-size: 12px; opacity: .55; margin-top: 4px; }
+  .best-row { padding: 10px 0; border-bottom: 1px solid #2a2418; }
+  .best-head { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .best-head span { color: var(--gold); white-space: nowrap; }
+  .best-head em { color: #e0604a; font-style: normal; font-size: 12px; }
+  .best-bar { height: 5px; background: #2a2418; border-radius: 3px; margin: 6px 0 4px; overflow: hidden; }
+  .best-bar > div { height: 100%; background: var(--gold); }
+  .best-info { font-size: 12px; opacity: .75; }
+  .best-empty { padding: 20px 0; opacity: .7; text-align: center; }
   #toast {
     position: fixed; left: 50%; top: calc(var(--st) + 64px); transform: translateX(-50%); z-index: 5;
     background: rgba(20,16,10,.92); border: 1px solid var(--line); color: var(--txt);
@@ -159,6 +181,20 @@
   <div id="panelB" class="panel"></div>
 </div>
 <div id="lockbtn" class="hidden">🔒</div>
+<div id="options" class="sheet hidden">
+  <div class="picker-head"><b>Možnosti</b><div class="ebtn" id="options-close">Hotovo</div></div>
+  <div class="sheet-body">
+    <div class="opt-title">Obťažnosť</div>
+    <div id="opt-difficulty"></div>
+    <div class="opt-note">Platí pre príšery na mapách, na ktoré prídeš odteraz.</div>
+    <div class="opt-title">Hlad a smäd</div>
+    <div id="opt-hunger"></div>
+  </div>
+</div>
+<div id="bestiary" class="sheet hidden">
+  <div class="picker-head"><b>Bestiár</b><div class="ebtn" id="bestiary-close">Zavrieť</div></div>
+  <div class="sheet-body" id="bestiary-list"></div>
+</div>
 <div id="statbar" class="hidden">
   <div class="st-title">Body na rozdelenie: <b id="st-points">0</b></div>
   <div class="st-btns">
@@ -196,6 +232,7 @@
 <script src="filter.js?v=__BUILD__"></script>
 <script src="controls.js?v=__BUILD__"></script>
 <script src="gestures.js?v=__BUILD__"></script>
+<script src="extras.js?v=__BUILD__"></script>
 <script src="app.js?v=__BUILD__"></script>
 </body>
 </html>

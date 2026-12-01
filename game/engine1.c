@@ -1299,7 +1299,8 @@ void draw_enemy(DRW_ENEMY *drw)
 
         int ly = y + SCREEN_OFFLINE - last_scale * 5 / 6;
         RedirectScreenBufferSecond();
-        if (drw->level > 1) sprintf(s, "LV%d %d", drw->level, drw->num);
+        if (drw->elite) sprintf(s, "ELITA LV%d %d", drw->level, drw->num);
+        else if (drw->level > 1) sprintf(s, "LV%d %d", drw->level, drw->num);
         else sprintf(s, "%d", drw->num);
         sd = text_width(s) / 2;
         if (lx - sd > 0 && lx + sd < 639) {

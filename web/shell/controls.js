@@ -33,6 +33,8 @@ const CONTROLS = {
   setup:   { label: 'Nastav.', key: 58, group: 'Hra', name: 'Nastavenia hry (F1)' },
   kbd:     { label: '⌨', special: 'kbd', group: 'Hra', name: 'Klávesnica' },
   display: { label: 'Obraz', sub: '', special: 'display', group: 'Hra', name: 'Režim obrazu' },
+  options: { label: '⚙', sub: 'možnosti', special: 'options', group: 'Hra', name: 'Možnosti (obťažnosť, hlad)' },
+  bestiary:{ label: 'Bestiár', special: 'bestiary', group: 'Hra', name: 'Bestiár – zabité príšery a bonusy' },
   // battle
   attack:  { label: 'Útok', key: 65, group: 'Boj', name: 'Útok (F8)', battle: true },
   magic:   { label: 'Mágia', key: 64, group: 'Boj', name: 'Mágia (F7)', battle: true },
@@ -57,7 +59,7 @@ const DEFAULT_LAYOUTS = {
     explore: [
       'rclick', 'action', 'inv', 'map', 'esc',
       'enter', 'save', 'load', 'kbd', 'display',
-      'join', 'split', 'qsave', _, _,
+      'join', 'split', 'qsave', 'bestiary', 'options',
       _, _, _, _, _,
       _, 'turnL', 'fwd', 'turnR', _,
       _, 'left', 'back', 'right', _,
@@ -83,7 +85,7 @@ const DEFAULT_LAYOUTS = {
       _, _, _,
       'turnL', 'fwd', 'turnR',
       'left', 'back', 'right',
-      _, _, _,
+      'bestiary', _, 'options',
       'kbd', 'qsave', 'display',
     ],
     battle: [
@@ -254,6 +256,8 @@ const Controls = {
         for (const s of document.querySelectorAll('.slot[data-ctrl="rclick"]')) s.classList.toggle('active', this.rclickOn);
         return;
       }
+      if (c.special === 'options') { Options.open(); return; }
+      if (c.special === 'bestiary') { Bestiary.open(); return; }
       if (c.special === 'display') {
         cycleDisplayMode();
         const small = el.querySelector('small');

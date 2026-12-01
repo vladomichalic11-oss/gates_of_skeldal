@@ -258,6 +258,7 @@ function showReady(blob) {
   setStatus('Dáta hry sú pripravené (' + formatSize(blob.size) + ').');
   setActions([
     { label: 'Hrať', onClick: () => startGame(blob) },
+    { label: 'Možnosti', secondary: true, onClick: () => Options.open() },
     { label: 'Zmeniť dáta hry', secondary: true, onClick: async () => { await dbDelete('game.zip'); showNeedData(); } },
   ]);
 }
@@ -385,6 +386,7 @@ async function startGame(blob) {
     document.addEventListener('visibilitychange', () => { if (document.hidden) syncSaves(); });
     window.addEventListener('pagehide', syncSaves);
 
+    Options.apply();
     gameStarted = true;
     Gestures.showHintOnce();
     Module.callMain(['-f', '/skeldal_web.ini']);
@@ -486,6 +488,8 @@ function cycleDisplayMode() {
 function setupControls() {
   Controls.init();
   Gestures.init();
+  Options.init();
+  Bestiary.init();
 
   const input = $('kbd-input');
   const stop = (ev) => ev.stopPropagation();
@@ -507,7 +511,7 @@ function setupControls() {
 
   // iOS: keep the page from scrolling / zooming
   document.addEventListener('touchmove', (ev) => {
-    if (ev.target !== input && !ev.target.closest('#picker-list')) ev.preventDefault();
+    if (ev.target !== input && !ev.target.closest('#picker-list, .sheet-body')) ev.preventDefault();
   }, { passive: false });
   document.addEventListener('gesturestart', (ev) => ev.preventDefault());
 

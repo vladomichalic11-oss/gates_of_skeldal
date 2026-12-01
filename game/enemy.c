@@ -17,8 +17,15 @@
 
 #include "ach_events.h"
 #include "temp_storage.h"
+#include <libs/cztable.h>
 
 static void respawn_snapshot(void);
+static void bestiary_record(int i, TMOB *p);
+static void bestiary_build_json(void);
+static int bestiary_damage_bonus(int i, TMOB *p);
+static int bestiary_damage_reduction(int i, TMOB *p);
+int mob_is_elite(int i);
+static const void *elite_palette(TMOB *p, const void *base);
 static void respawn_mobs_tick(void);
 
 #define MOB_ZNAKY "FLBLCH"
@@ -1121,6 +1128,8 @@ void draw_mob_call(int num,int curdir,int celx,int cely,char shiftup)
   drw1.num=p->lives;
   drw1.level=mob_respawn_level(num-MOB_START);
   drw1.palette=mob_select_palette(p);
+  drw1.elite=mob_is_elite(num-MOB_START);
+  if (drw1.elite) drw1.palette=elite_palette(p, drw1.palette);
   drw1.stoned= (p->vlastnosti[VLS_KOUZLA] & SPL_STONED)!=0;
   see_monster|=(~p->vlajky & MOB_PASSABLE);
   fill_drw_enemy_struct(p, &drw1, buff, curdir);
@@ -1149,6 +1158,8 @@ void draw_mob_call(int num,int curdir,int celx,int cely,char shiftup)
      drw2.num=q->lives;
      drw2.level=mob_respawn_level(p->next-MOB_START);
      drw2.palette=mob_select_palette(q);
+     drw2.elite=mob_is_elite(p->next-MOB_START);
+     if (drw2.elite) drw2.palette=elite_palette(q, drw2.palette);
      drw2.stoned=(q->vlastnosti[VLS_KOUZLA] & SPL_STONED)!=0;
      see_monster|=(~q->vlajky & MOB_PASSABLE);
      fill_drw_enemy_struct(q, &drw2, buff2, curdir);
@@ -1376,6 +1387,7 @@ void mob_check_death(int num,TMOB *p)
   bott_draw(0);
   if (p->lives>0) return;
   SEND_LOG("(GAME) Monster killed ... '%s'",p->name);
+  bestiary_record(num, p);
   ach_event_kill_monster(p->id);
   sect=p->sector;
   p->vlajky&=~MOB_IN_BATTLE & ~MOB_LIVE;
@@ -1393,6 +1405,11 @@ extern char att_player;
 
 void mob_hit(TMOB *mm, int dostal) {
     int ch;
+    // bestiary milestones: more damage to monster types killed many times
+    if (dostal > 0 && mm >= mobs && mm < mobs + MAX_MOBS) {
+        int b = bestiary_damage_bonus((int)(mm - mobs), mm);
+        if (b) dostal = dostal * (100 + b) / 100;
+    }
     int mob_dostal = 0, mob_dostal_pocet = 0;
 
     if (mm->vlajky & MOB_PASSABLE)
@@ -1595,6 +1612,10 @@ void mobs_hit(TMOB *p)
   if (game_extras & EX_SHIELD_BLOCKING) PodporaStitu(h,vlastnosti);
   else uprav_podle_kondice(h,&pocet);
   h->dostal=vypocet_zasahu(p->vlastnosti,vlastnosti,pocet,0,0,1);  //vypocet zasahu
+  {
+      int red = bestiary_damage_reduction((int)(p - mobs), p);
+      if (red && h->dostal > 0) h->dostal = h->dostal * (100 - red) / 100;
+  }
   if (h->dostal) p->dostal=0;
   if (spec & SPL_OKO)                    //oko za oko pro hrace
      {
@@ -2395,7 +2416,7 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
  * the map carry), so unique and quest items can't be duplicated.
  * ------------------------------------------------------------------------ */
 
-#define RESPAWN_ON_ENTER_PERCENT   25     // chance for each dead monster when returning to a map
+#define RESPAWN_ON_ENTER_PERCENT   (DIFFICULTY[difficulty()].respawn)   // chance for each dead monster when returning to a map
 #define RESPAWN_STAY_INTERVAL_MS   60000  // how often the rare respawn is tried while on the map
 #define RESPAWN_STAY_PERCENT       5      // chance per interval (~1 monster per 20 minutes)
 #define RESPAWN_MIN_DIST_ENTER     3      // min distance from the party when returning to the map
@@ -2403,10 +2424,28 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
 #define RESPAWN_BOSS_FACTOR        3      // experience > factor * median -> boss, never respawned
 #define RESPAWN_DROP_PERCENT       50     // chance that a respawned monster carries each of its original items
 #define RESPAWN_LEVEL_BONUS        20     // each respawn: +20 % of the original HP, damage and experience (LV2 120 %, LV3 140 %...)
+#define ELITE_POWER_PERCENT        200    // elite (champion) monster: 2x HP and damage
+#define ELITE_REWARD_PERCENT       300    // elite: 3x experience, kill bonus and money
+
+/* difficulty (set by the web shell): monster strength, respawn chance when
+ * returning to a map, elite chance */
+static const struct { int power, respawn, elite; } DIFFICULTY[4] = {
+    { 75, 15,  3},   // easy
+    {100, 25,  5},   // normal
+    {130, 35,  8},   // hard
+    {160, 45, 12},   // hardcore
+};
+int web_difficulty = 1;
+int web_hunger_mode = 0;   // 0 normal, 1 half, 2 off (see check_jidlo_voda)
+
+static int difficulty(void) {
+  return (web_difficulty >= 0 && web_difficulty < 4) ? web_difficulty : 1;
+}
 
 static TMOB mob_orig[MAX_MOBS];          // monsters as defined by the map
 static char mob_orig_valid[MAX_MOBS];
 static uint8_t mob_respawns[MAX_MOBS];   // how many times each monster of this map was respawned
+static uint8_t mob_elite[MAX_MOBS];      // the respawned monster in this slot is an elite
 static uint32_t respawn_next_check = 0;
 char mob_respawn_on_enter = 0;           // set when the party travels to another map
 
@@ -2422,16 +2461,59 @@ int mob_respawn_level(int i) {
   return mob_respawns[i] + 1;
 }
 
+static const int SCALED_STATS[] = {VLS_MAXHIT, VLS_UTOK_L, VLS_UTOK_H, VLS_DAMAGE, VLS_MGSIL_L, VLS_MGSIL_H};
+#define SCALED_STATS_COUNT ((int)(sizeof(SCALED_STATS)/sizeof(SCALED_STATS[0])))
+
+static void scale_mob_stats(TMOB *m, int pct) {
+  int k;
+  if (pct == 100) return;
+  for (k = 0; k < SCALED_STATS_COUNT; k++) {
+      int32_t v = (int32_t)m->vlastnosti[SCALED_STATS[k]] * pct / 100;
+      if (v > 30000) v = 30000;
+      if (v < 1 && m->vlastnosti[SCALED_STATS[k]] > 0) v = 1;
+      m->vlastnosti[SCALED_STATS[k]] = (short)v;
+  }
+  m->lives = m->vlastnosti[VLS_MAXHIT];
+}
+
+static void respawn_store(void) {
+  uint8_t buf[2*MAX_MOBS];
+  memcpy(buf, mob_respawns, MAX_MOBS);
+  memcpy(buf + MAX_MOBS, mob_elite, MAX_MOBS);
+  temp_storage_store(respawn_storage_name(), buf, sizeof(buf));
+}
+
+static void elite_palette_reset(void);
+
 static void respawn_snapshot(void) {
   int i;
+  int32_t sz;
   for (i = 0; i < MAX_MOBS; i++) {
       mob_orig_valid[i] = (mobs[i].vlajky & MOB_LIVE) != 0;
-      if (mob_orig_valid[i]) mob_orig[i] = mobs[i];
+      if (mob_orig_valid[i]) {
+          // difficulty: all monsters of the map (a saved map state overwrites
+          // the living ones afterwards, they were scaled when first loaded)
+          if (mobs[i].dialog < 0) scale_mob_stats(&mobs[i], DIFFICULTY[difficulty()].power);
+          mob_orig[i] = mobs[i];
+      }
   }
   memset(mob_respawns, 0, sizeof(mob_respawns));
-  if (temp_storage_find(respawn_storage_name()) == (int32_t)sizeof(mob_respawns))
-      temp_storage_retrieve(respawn_storage_name(), mob_respawns, sizeof(mob_respawns));
+  memset(mob_elite, 0, sizeof(mob_elite));
+  sz = temp_storage_find(respawn_storage_name());
+  if (sz == (int32_t)MAX_MOBS || sz == (int32_t)(2*MAX_MOBS)) {
+      uint8_t buf[2*MAX_MOBS];
+      temp_storage_retrieve(respawn_storage_name(), buf, sz);
+      memcpy(mob_respawns, buf, MAX_MOBS);
+      if (sz == 2*MAX_MOBS) memcpy(mob_elite, buf + MAX_MOBS, MAX_MOBS);
+  }
+  elite_palette_reset();
+  bestiary_build_json();
   respawn_next_check = get_game_tick_count() + RESPAWN_STAY_INTERVAL_MS;
+}
+
+int mob_is_elite(int i) {
+  if (i < 0 || i >= MAX_MOBS) return 0;
+  return mob_elite[i] && (mobs[i].vlajky & MOB_LIVE);
 }
 
 static int32_t respawn_boss_limit(void) {
@@ -2513,25 +2595,36 @@ static void respawn_mob(int i) {
   mobs[i].vlajky2 = 0;
   // stronger with every respawn
   if (mob_respawns[i] < 255) mob_respawns[i]++;
-  temp_storage_store(respawn_storage_name(), mob_respawns, sizeof(mob_respawns));
   {
-      static const int stats[] = {VLS_MAXHIT, VLS_UTOK_L, VLS_UTOK_H, VLS_DAMAGE, VLS_MGSIL_L, VLS_MGSIL_H};
       int pct = 100 + RESPAWN_LEVEL_BONUS * mob_respawns[i];
-      for (k = 0; k < (int)(sizeof(stats)/sizeof(stats[0])); k++) {
-          int32_t v = (int32_t)mob_orig[i].vlastnosti[stats[k]] * pct / 100;
-          if (v > 30000) v = 30000;
-          mobs[i].vlastnosti[stats[k]] = (short)v;
-      }
-      mobs[i].lives = mobs[i].vlastnosti[VLS_MAXHIT];
+      int64_t e = (int64_t)mob_orig[i].experience * pct / 100;
+      int32_t b = (int32_t)mob_orig[i].bonus * pct / 100;
+      scale_mob_stats(&mobs[i], pct);
       // and worth more: experience for hits and the kill bonus for the party
-      {
-          int64_t e = (int64_t)mob_orig[i].experience * pct / 100;
-          int32_t b = (int32_t)mob_orig[i].bonus * pct / 100;
-          mobs[i].experience = (int32_t)(e > 2000000000 ? 2000000000 : e);
-          mobs[i].bonus = (unsigned short)(b > 65535 ? 65535 : b);
-      }
+      mobs[i].experience = (int32_t)(e > 2000000000 ? 2000000000 : e);
+      mobs[i].bonus = (unsigned short)(b > 65535 ? 65535 : b);
   }
-  SEND_LOG("(RESPAWN) Monster #%d (%s) respawned at %d", i, mobs[i].name, mobs[i].sector);
+  // sometimes an elite (champion): stronger, worth more, always some loot
+  mob_elite[i] = rnd(100) < (unsigned)DIFFICULTY[difficulty()].elite;
+  if (mob_elite[i]) {
+      int has_item = 0, cand[MOBS_INV], cand_cnt = 0;
+      int64_t e = (int64_t)mobs[i].experience * ELITE_REWARD_PERCENT / 100;
+      int32_t b = (int32_t)mobs[i].bonus * ELITE_REWARD_PERCENT / 100;
+      int32_t mo = (int32_t)mobs[i].money * ELITE_REWARD_PERCENT / 100;
+      char name[sizeof(mobs[i].name)];
+      scale_mob_stats(&mobs[i], ELITE_POWER_PERCENT);
+      mobs[i].experience = (int32_t)(e > 2000000000 ? 2000000000 : e);
+      mobs[i].bonus = (unsigned short)(b > 65535 ? 65535 : b);
+      mobs[i].money = (unsigned short)(mo > 65535 ? 65535 : mo);
+      for (k = 0; k < MOBS_INV; k++) {
+          if (mobs[i].inv[k]) has_item = 1;
+          if (respawn_item_allowed(mob_orig[i].inv[k])) cand[cand_cnt++] = mob_orig[i].inv[k];
+      }
+      if (!has_item && cand_cnt) mobs[i].inv[0] = (short)cand[rnd(cand_cnt)];
+      snprintf(name, sizeof(name), "Elitn\xA1 %s", mob_orig[i].name);   // "Elitní" (kamenicky)
+      memcpy(mobs[i].name, name, sizeof(name));
+  }
+  respawn_store();
 }
 
 void respawn_mobs_on_enter(int party_sector) {
@@ -2568,4 +2661,144 @@ static void respawn_mobs_tick(void) {
   if (!cnt) return;
   respawn_mob(cand[rnd(cnt)]);
   refresh_mob_map();
+}
+
+/* ------------------------------------------------------------------------
+ * Elite look: the monster's colors are tinted crimson and pulse slowly, so
+ * an elite is recognisable at first sight (works for every monster).
+ * ------------------------------------------------------------------------ */
+
+#define ELITE_PULSE_STEPS 4
+typedef struct { int vzor; int pal; char *data[ELITE_PULSE_STEPS]; } ELITE_PAL;
+static ELITE_PAL elite_pals[64];
+static int elite_pal_count = 0;
+
+static void elite_palette_reset(void) {
+  int i, k;
+  for (i = 0; i < elite_pal_count; i++)
+      for (k = 0; k < ELITE_PULSE_STEPS; k++) free(elite_pals[i].data[k]);
+  elite_pal_count = 0;
+}
+
+static unsigned short elite_tint(unsigned short c, int strength) {   // strength 0..100
+  int r = (c >> 10) & 31, g = (c >> 5) & 31, b = c & 31;
+  r = r + (31 - r) * strength / 100;
+  g = g * (100 - strength * 6 / 10) / 100;
+  b = b * (100 - strength * 8 / 10) / 100;
+  return (unsigned short)((c & 0x8000) | (r << 10) | (g << 5) | b);
+}
+
+static const void *elite_palette(TMOB *p, const void *base) {
+  static const int strength[ELITE_PULSE_STEPS] = {30, 42, 54, 42};
+  int step = (int)((get_game_tick_count() / 200) % ELITE_PULSE_STEPS);
+  int i, k;
+  for (i = 0; i < elite_pal_count; i++)
+      if (elite_pals[i].vzor == p->cislo_vzoru && elite_pals[i].pal == p->palette) break;
+  if (i == elite_pal_count) {
+      if (elite_pal_count == (int)(sizeof(elite_pals)/sizeof(elite_pals[0]))) elite_palette_reset();
+      i = elite_pal_count++;
+      elite_pals[i].vzor = p->cislo_vzoru;
+      elite_pals[i].pal = p->palette;
+      for (k = 0; k < ELITE_PULSE_STEPS; k++) {
+          unsigned short *d = (unsigned short *)malloc(PIC_FADE_PAL_SIZE);
+          int n;
+          memcpy(d, base, PIC_FADE_PAL_SIZE);
+          for (n = 0; n < 10 * 256; n++) d[n] = elite_tint(d[n], strength[k]);
+          elite_pals[i].data[k] = (char *)d;
+      }
+  }
+  return elite_pals[i].data[step];
+}
+
+/* ------------------------------------------------------------------------
+ * Bestiary: kills of every monster type (saved with the game). Milestones
+ * give the party a permanent bonus against that type:
+ *    25 kills  +5 % damage
+ *   100 kills  +10 % damage, -5 % damage taken
+ *   250 kills  +15 % damage, -10 % damage taken
+ * ------------------------------------------------------------------------ */
+
+#define BESTIARY_KEY "bestiary.dat"
+#define BESTIARY_MAX 200
+typedef struct { char name[30]; uint16_t elites; uint32_t kills; } BESTIARY_ENTRY;
+
+static int bestiary_load(BESTIARY_ENTRY *b) {
+  int32_t sz = temp_storage_find(BESTIARY_KEY);
+  if (sz <= 0 || sz % (int32_t)sizeof(BESTIARY_ENTRY) || sz > (int32_t)(BESTIARY_MAX * sizeof(BESTIARY_ENTRY))) return 0;
+  temp_storage_retrieve(BESTIARY_KEY, b, sz);
+  return sz / (int)sizeof(BESTIARY_ENTRY);
+}
+
+static const char *mob_base_name(int i, TMOB *p) {
+  if (i >= 0 && i < MAX_MOBS && mob_orig_valid[i]) return mob_orig[i].name;
+  return p->name;
+}
+
+static void bestiary_record(int i, TMOB *p) {
+  BESTIARY_ENTRY b[BESTIARY_MAX];
+  int n = bestiary_load(b), k;
+  const char *name = mob_base_name(i, p);
+  if (p->dialog >= 0 || !name[0]) return;
+  for (k = 0; k < n; k++) if (strncmp(b[k].name, name, sizeof(b[k].name)) == 0) break;
+  if (k == n) {
+      if (n == BESTIARY_MAX) return;
+      memset(&b[k], 0, sizeof(b[k]));
+      strncpy(b[k].name, name, sizeof(b[k].name) - 1);
+      n++;
+  }
+  b[k].kills++;
+  if (i >= 0 && i < MAX_MOBS && mob_elite[i]) b[k].elites++;
+  temp_storage_store(BESTIARY_KEY, b, n * (int32_t)sizeof(BESTIARY_ENTRY));
+  bestiary_build_json();
+}
+
+static uint32_t bestiary_kills(int i, TMOB *p) {
+  BESTIARY_ENTRY b[BESTIARY_MAX];
+  int n = bestiary_load(b), k;
+  const char *name = mob_base_name(i, p);
+  for (k = 0; k < n; k++) if (strncmp(b[k].name, name, sizeof(b[k].name)) == 0) return b[k].kills;
+  return 0;
+}
+
+static int bestiary_damage_bonus(int i, TMOB *p) {
+  uint32_t k = bestiary_kills(i, p);
+  return k >= 250 ? 15 : k >= 100 ? 10 : k >= 25 ? 5 : 0;
+}
+
+static int bestiary_damage_reduction(int i, TMOB *p) {
+  uint32_t k = bestiary_kills(i, p);
+  return k >= 250 ? 10 : k >= 100 ? 5 : 0;
+}
+
+// for the web shell: JSON list, names in windows-1250. Built on the game
+// thread (after every kill and map load), the page only reads the buffer.
+static char bestiary_json[BESTIARY_MAX * 80 + 16] = "[]";
+
+static void bestiary_build_json(void) {
+  static char out[sizeof(bestiary_json)];
+  BESTIARY_ENTRY b[BESTIARY_MAX];
+  int n = bestiary_load(b), k;
+  size_t pos = 0;
+  pos += snprintf(out + pos, sizeof(out) - pos, "[");
+  for (k = 0; k < n; k++) {
+      char name[sizeof(b[k].name) + 1], esc[2 * sizeof(name)];
+      size_t e = 0, c;
+      memcpy(name, b[k].name, sizeof(b[k].name));
+      name[sizeof(b[k].name)] = 0;
+      kamenik2windows(name, (int)strlen(name), name);
+      for (c = 0; name[c]; c++) {
+          if (name[c] == '"' || name[c] == '\\') esc[e++] = '\\';
+          esc[e++] = (unsigned char)name[c] < 32 ? ' ' : name[c];
+      }
+      esc[e] = 0;
+      pos += snprintf(out + pos, sizeof(out) - pos, "%s{\"n\":\"%s\",\"k\":%u,\"e\":%u}",
+                      k ? "," : "", esc, (unsigned)b[k].kills, (unsigned)b[k].elites);
+      if (pos >= sizeof(out) - 100) break;
+  }
+  snprintf(out + pos, sizeof(out) - pos, "]");
+  memcpy(bestiary_json, out, sizeof(out));
+}
+
+const char *web_bestiary_json(void) {
+  return bestiary_json;
 }

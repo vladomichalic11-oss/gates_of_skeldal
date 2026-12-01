@@ -19,6 +19,21 @@ extern "C" {
 extern char battle;
 int web_stat_points(void);
 int web_gesture_mode(void);
+extern int web_difficulty;
+extern int web_hunger_mode;
+
+const char *web_bestiary_json(void);
+
+// bestiary page: JSON, names in windows-1250
+EMSCRIPTEN_KEEPALIVE const char *web_get_bestiary(void) {
+    return web_bestiary_json();
+}
+
+// options of the web version (set before and during the game)
+EMSCRIPTEN_KEEPALIVE void web_set_options(int difficulty, int hunger) {
+    if (difficulty >= 0 && difficulty < 4) web_difficulty = difficulty;
+    if (hunger >= 0 && hunger < 3) web_hunger_mode = hunger;
+}
 void web_stat_plus_pos(int id, int *x, int *y);
 
 EMSCRIPTEN_KEEPALIVE int web_in_battle(void) {

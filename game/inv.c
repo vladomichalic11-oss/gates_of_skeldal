@@ -1047,9 +1047,15 @@ static void inv_use_spec(short **items)
      }
   }
 
+extern int web_hunger_mode;   // 0 normal, 1 half, 2 off (web version option)
+
 char check_jidlo_voda(THUMAN *p)
   {
+  static unsigned char half_tick[POCET_POSTAV];
   if (game_extras & EX_NOHUNGRY) return 0;
+  if (web_hunger_mode == 2) return 0;
+  if (web_hunger_mode == 1 && p >= postavy && p < postavy + POCET_POSTAV
+      && (half_tick[p - postavy]++ & 1)) return 0;
   if (p->used && p->lives && p->inmaphash == current_map_hash)
      {
      p->jidlo--;
