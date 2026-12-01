@@ -2421,7 +2421,7 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
 #define RESPAWN_ON_ENTER_PERCENT   (DIFFICULTY[difficulty()].respawn)   // chance for each dead monster when returning to a map
 #define RESPAWN_STAY_INTERVAL_MS   60000  // how often the rare respawn is tried while on the map
 #define RESPAWN_STAY_PERCENT       5      // chance per interval (~1 monster per 20 minutes)
-#define RESPAWN_MIN_DIST_ENTER     3      // min distance from the party when returning to the map
+#define RESPAWN_MIN_DIST_ENTER     2      // min distance from the party when returning to the map
 #define RESPAWN_MIN_DIST_STAY      7      // min distance from the party while on the map
 #define RESPAWN_BOSS_FACTOR        3      // experience > factor * median -> boss, never respawned
 #define RESPAWN_DROP_PERCENT       50     // chance that a respawned monster carries each of its original items
@@ -2551,11 +2551,12 @@ static int sector_distance(int a, int b) {
   return abs(map_coord[a].x - map_coord[b].x) + abs(map_coord[a].y - map_coord[b].y);
 }
 
-static int far_from_party(int sect, int party_sector, int min_dist) {
+static int far_from_party(int sect, int party_sector, int min_dist, int whole_party) {
   int i;
   if (map_coord[sect].flags & MC_DPLAYER) return 0;
   if (sector_distance(sect, party_sector) < min_dist) return 0;
-  for (i = 0; i < POCET_POSTAV; i++)
+  // when entering a map, the heroes still have the sectors of the previous map
+  if (whole_party) for (i = 0; i < POCET_POSTAV; i++)
       if (postavy[i].used && postavy[i].sektor > 0 &&
           sector_distance(sect, postavy[i].sektor) < min_dist) return 0;
   return 1;
@@ -2629,17 +2630,31 @@ static void respawn_mob(int i) {
   respawn_store();
 }
 
+// for the web shell: {sequence, returned, dead that can return, too close
+// to the entrance, dead that never return (bosses, guards...)}
+int32_t web_respawn_report[5];
+
 void respawn_mobs_on_enter(int party_sector) {
-  int i, cnt = 0;
+  int i, cnt = 0, dead = 0, close = 0, never = 0;
   int32_t boss_limit = respawn_boss_limit();
   for (i = 0; i < MAX_MOBS; i++) {
-      if (!respawn_eligible(i, boss_limit)) continue;
+      if (!respawn_eligible(i, boss_limit)) {
+          if (mob_orig_valid[i] && !(mobs[i].vlajky & MOB_LIVE)) never++;
+          continue;
+      }
+      dead++;
+      if (!far_from_party(mob_orig[i].home_pos, party_sector, RESPAWN_MIN_DIST_ENTER, 0)) { close++; continue; }
       if (rnd(100) >= RESPAWN_ON_ENTER_PERCENT) continue;
-      if (!far_from_party(mob_orig[i].home_pos, party_sector, RESPAWN_MIN_DIST_ENTER)) continue;
       respawn_mob(i);
       cnt++;
   }
   if (cnt) refresh_mob_map();
+  SEND_LOG("(GAME) Respawn on enter: %d returned, %d dead, %d too close, %d never", cnt, dead, close, never);
+  web_respawn_report[1] = cnt;
+  web_respawn_report[2] = dead;
+  web_respawn_report[3] = close;
+  web_respawn_report[4] = never;
+  web_respawn_report[0]++;
   respawn_next_check = get_game_tick_count() + RESPAWN_STAY_INTERVAL_MS;
 }
 
@@ -2658,7 +2673,7 @@ static void respawn_mobs_tick(void) {
   for (i = 0; i < MAX_MOBS; i++) {
       if (!respawn_eligible(i, boss_limit)) continue;
       if (mob_map[mob_orig[i].home_pos]) continue;    // home is occupied
-      if (!far_from_party(mob_orig[i].home_pos, viewsector, RESPAWN_MIN_DIST_STAY)) continue;
+      if (!far_from_party(mob_orig[i].home_pos, viewsector, RESPAWN_MIN_DIST_STAY, 1)) continue;
       cand[cnt++] = i;
   }
   if (!cnt) return;

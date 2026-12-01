@@ -471,9 +471,26 @@ const Quests = (() => {
     return changed;
   }
 
+  // what happened with the monsters when the party entered a map
+  let respawnSeq = -1;
+  function pollRespawn() {
+    if (!Module._web_get_respawn_report) return;
+    const dv = new DataView(Module.HEAPU8.buffer);
+    const p = Module._web_get_respawn_report();
+    const seq = dv.getInt32(p, true);
+    if (respawnSeq < 0 || seq === respawnSeq) { respawnSeq = seq; return; }
+    respawnSeq = seq;
+    const [back, dead, close, never] = [1, 2, 3, 4].map((i) => dv.getInt32(p + 4 * i, true));
+    const pl = (n, a, b, c) => n === 1 ? a : n < 5 ? b : c;
+    if (back) toast(`⚔️ Na mapu sa ${pl(back, 'vrátila', 'vrátili', 'vrátilo')} ${back} ${pl(back, 'príšera', 'príšery', 'príšer')}`, 3500);
+    else if (dead) toast(`Tentoraz sa žiadna príšera nevrátila (mŕtvych ${dead}${close ? `, z toho ${close} pri vchode` : ''})`, 3500);
+    else if (never) toast('Príšery z tejto mapy sa nevracajú (strážcovia, bossovia, postavy)', 3500);
+  }
+
   function poll() {
     if (!window.Module || !Module._web_get_kills || !Module.HEAPU8) return;
     if (!partyLevel()) return;               // no game running
+    pollRespawn();
     const fresh = ensureDay();
     if (fresh && lastSeq > 0) toast('🎯 Nový deň – nové lovecké výzvy (tlačidlo Výzvy)', 4000);
     let data;
