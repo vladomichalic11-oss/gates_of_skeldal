@@ -1,0 +1,332 @@
+// Brány Skeldalu - configurable touch controls
+//
+// The buttons live in slot grids next to / below the game. There are two
+// layouts for each screen orientation: one for exploring and one for battle
+// (switched automatically). The player can unlock the layout (🔒), tap a
+// slot and choose which control goes there, then lock it again. Layouts are
+// stored in the browser (localStorage).
+
+'use strict';
+
+// SDL scancodes of the keys the controls send
+const CONTROLS = {
+  // movement
+  turnL:   { label: '↶', key: 20, repeat: true, big: true, group: 'Pohyb', name: 'Otočiť doľava' },
+  fwd:     { label: '↑', key: 26, repeat: true, big: true, group: 'Pohyb', name: 'Dopredu' },
+  turnR:   { label: '↷', key: 8,  repeat: true, big: true, group: 'Pohyb', name: 'Otočiť doprava' },
+  left:    { label: '←', key: 4,  repeat: true, big: true, group: 'Pohyb', name: 'Úkrok doľava' },
+  back:    { label: '↓', key: 22, repeat: true, big: true, group: 'Pohyb', name: 'Dozadu' },
+  right:   { label: '→', key: 7,  repeat: true, big: true, group: 'Pohyb', name: 'Úkrok doprava' },
+  // general
+  rclick:  { label: 'Pravé', sub: 'klik', special: 'rclick', group: 'Hra', name: 'Pravé kliknutie' },
+  action:  { label: 'Akcia', sub: 'medzera', key: 44, group: 'Hra', name: 'Akcia (medzera)' },
+  inv:     { label: 'Batoh', key: 12, group: 'Hra', name: 'Batoh / inventár' },
+  map:     { label: 'Mapa', key: 43, group: 'Hra', name: 'Mapa' },
+  book:    { label: 'Kniha', key: 63, group: 'Hra', name: 'Kniha' },
+  esc:     { label: 'Esc', key: 41, group: 'Hra', name: 'Esc' },
+  enter:   { label: 'Enter', key: 40, group: 'Hra', name: 'Enter' },
+  save:    { label: 'Uložiť', key: 59, group: 'Hra', name: 'Uložiť hru (F2)' },
+  load:    { label: 'Nahrať', key: 60, group: 'Hra', name: 'Nahrať hru (F3)' },
+  setup:   { label: 'Nastav.', key: 58, group: 'Hra', name: 'Nastavenia hry (F1)' },
+  kbd:     { label: '⌨', special: 'kbd', group: 'Hra', name: 'Klávesnica' },
+  display: { label: 'Obraz', sub: '', special: 'display', group: 'Hra', name: 'Režim obrazu' },
+  // battle
+  attack:  { label: 'Útok', key: 65, group: 'Boj', name: 'Útok (F8)', battle: true },
+  magic:   { label: 'Mágia', key: 64, group: 'Boj', name: 'Mágia (F7)', battle: true },
+  defend:  { label: 'Obrana', sub: 'stáť', key: 69, group: 'Boj', name: 'Obrana / stáť (F12)', battle: true },
+  flee:    { label: 'Útek', key: 68, group: 'Boj', name: 'Útek (F11)', battle: true },
+  bmove:   { label: 'Pohyb', sub: 'v boji', key: 66, group: 'Boj', name: 'Pohyb v boji (F9)', battle: true },
+  rearm:   { label: 'Zbrane', sub: 'prezbrojiť', key: 67, group: 'Boj', name: 'Prezbrojiť (F10)', battle: true },
+  next:    { label: 'Ďalší', sub: 'hrdina', key: 44, group: 'Boj', name: 'Ďalší hrdina (medzera)', battle: true },
+  start:   { label: 'Začať', sub: 'kolo', key: 40, group: 'Boj', name: 'Začať kolo (Enter)', battle: true },
+  cancel:  { label: 'Zrušiť', sub: 'akciu', key: 42, group: 'Boj', name: 'Zrušiť akciu (Backspace)', battle: true },
+};
+
+// slot grids: portrait = one grid below the game, landscape = left + right
+const GRIDS = {
+  portrait:  [{ id: 'panelA', cols: 5, rows: 6 }],
+  landscape: [{ id: 'panelA', cols: 3, rows: 5 }, { id: 'panelB', cols: 2, rows: 5 }],
+};
+
+const _ = null;
+const DEFAULT_LAYOUTS = {
+  portrait: {
+    explore: [
+      'rclick', 'action', 'inv', 'map', 'esc',
+      'enter', 'save', 'load', 'kbd', 'display',
+      _, _, _, _, _,
+      _, _, _, _, _,
+      _, 'turnL', 'fwd', 'turnR', _,
+      _, 'left', 'back', 'right', _,
+    ],
+    battle: [
+      'attack', 'magic', 'defend', 'flee', 'rearm',
+      'bmove', 'next', 'start', 'cancel', 'rclick',
+      'map', 'inv', 'esc', 'load', 'display',
+      _, _, _, _, _,
+      _, 'turnL', _, 'turnR', _,
+      _, _, _, _, _,
+    ],
+  },
+  landscape: {
+    explore: [
+      // left 3x5
+      _, _, _,
+      'turnL', 'fwd', 'turnR',
+      'left', 'back', 'right',
+      _, _, _,
+      _, _, _,
+      // right 2x5
+      'rclick', 'action',
+      'inv', 'map',
+      'esc', 'enter',
+      'save', 'load',
+      'kbd', 'display',
+    ],
+    battle: [
+      'attack', 'magic', 'defend',
+      'flee', 'bmove', 'rearm',
+      'turnL', _, 'turnR',
+      _, _, _,
+      _, _, _,
+      'rclick', 'start',
+      'next', 'cancel',
+      'map', 'inv',
+      'esc', 'load',
+      'kbd', 'display',
+    ],
+  },
+};
+
+const LAYOUT_KEY = 'skeldal.layout.v1';
+
+const Controls = {
+  layouts: null,
+  editing: false,
+  editMode: 'explore',     // which layout is being edited
+  battle: false,           // live game state
+  pickSlot: -1,
+
+  orientation() {
+    return window.matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape';
+  },
+  slotCount(o) {
+    return GRIDS[o].reduce((a, g) => a + g.cols * g.rows, 0);
+  },
+  load() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); } catch (e) { saved = null; }
+    this.layouts = JSON.parse(JSON.stringify(DEFAULT_LAYOUTS));
+    if (saved) {
+      for (const o of ['portrait', 'landscape']) for (const m of ['explore', 'battle']) {
+        const arr = saved[o] && saved[o][m];
+        if (Array.isArray(arr) && arr.length === this.slotCount(o)) {
+          this.layouts[o][m] = arr.map((id) => (id && CONTROLS[id]) ? id : null);
+        }
+      }
+    }
+  },
+  save() {
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layouts)); } catch (e) { /* ignore */ }
+  },
+  currentMode() {
+    return this.editing ? this.editMode : (this.battle ? 'battle' : 'explore');
+  },
+
+  render() {
+    const o = this.orientation();
+    const mode = this.currentMode();
+    const layout = this.layouts[o][mode];
+    document.getElementById('panelB').style.display = o === 'landscape' ? '' : 'none';
+    let idx = 0;
+    for (const g of GRIDS[o]) {
+      const panel = document.getElementById(g.id);
+      panel.innerHTML = '';
+      panel.style.gridTemplateColumns = `repeat(${g.cols}, minmax(0, 1fr))`;
+      panel.style.gridTemplateRows = `repeat(${g.rows}, minmax(0, 1fr))`;
+      for (let i = 0; i < g.cols * g.rows; i++, idx++) {
+        panel.appendChild(this.makeSlot(idx, layout[idx]));
+      }
+    }
+    document.getElementById('app').classList.toggle('editing', this.editing);
+    document.getElementById('editbar').classList.toggle('hidden', !this.editing);
+    document.getElementById('lockbtn').textContent = this.editing ? '🔓' : '🔒';
+    for (const b of document.querySelectorAll('#editbar [data-mode]')) {
+      b.classList.toggle('active', b.dataset.mode === this.editMode);
+    }
+  },
+
+  makeSlot(idx, id) {
+    const el = document.createElement('div');
+    const c = id ? CONTROLS[id] : null;
+    el.className = 'slot' + (c ? ' tb' : ' empty') + (c && c.big ? ' mv' : '');
+    if (c) {
+      el.innerHTML = '';
+      el.appendChild(document.createTextNode(c.label));
+      let sub = c.sub;
+      if (c.special === 'display') sub = DISPLAY_MODES[displayMode].name;
+      if (sub) {
+        const s = document.createElement('small');
+        s.textContent = sub;
+        el.appendChild(s);
+      }
+      if (c.special === 'rclick' && this.rclickOn) el.classList.add('active');
+    }
+    if (this.editing) {
+      el.addEventListener('pointerdown', (ev) => { ev.preventDefault(); this.openPicker(idx); });
+    } else if (c) {
+      this.bindControl(el, id, c);
+    }
+    return el;
+  },
+
+  bindControl(el, id, c) {
+    let delay = null, repeat = null;
+    const stop = () => {
+      clearTimeout(delay); clearInterval(repeat); delay = repeat = null;
+      el.classList.remove('pressed');
+    };
+    if (c.special === 'kbd') {
+      // focus() must happen in a click handler for iOS to open the keyboard
+      el.addEventListener('click', () => {
+        const input = document.getElementById('kbd-input');
+        if (document.activeElement === input) input.blur(); else input.focus();
+      });
+      return;
+    }
+    el.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      if (c.special === 'rclick') {
+        if (!window.Module || !Module._web_set_rclick_mode) return;
+        this.rclickOn = !this.rclickOn;
+        Module._web_set_rclick_mode(this.rclickOn ? 1 : 0);
+        for (const s of document.querySelectorAll('.slot')) {
+          if (s.firstChild && s.firstChild.textContent === CONTROLS.rclick.label) s.classList.toggle('active', this.rclickOn);
+        }
+        return;
+      }
+      if (c.special === 'display') {
+        cycleDisplayMode();
+        const small = el.querySelector('small');
+        if (small) small.textContent = DISPLAY_MODES[displayMode].name;
+        return;
+      }
+      el.classList.add('pressed');
+      pushKey(c.key, false);
+      if (c.repeat) {
+        delay = setTimeout(() => { repeat = setInterval(() => pushKey(c.key, false), 260); }, 380);
+      }
+    });
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('pointerleave', stop);
+  },
+
+  rightClickUsed() {
+    this.rclickOn = false;
+    for (const s of document.querySelectorAll('.slot.active')) s.classList.remove('active');
+  },
+
+  // ------------------------------------------------------------ editor
+
+  toggleEditing() {
+    this.editing = !this.editing;
+    if (this.editing) {
+      this.editMode = this.battle ? 'battle' : 'explore';
+      toast('Rozloženie odomknuté – ťukni na miesto a vyber tlačidlo');
+    } else {
+      this.closePicker();
+      this.save();
+      toast('Rozloženie uložené a zamknuté');
+    }
+    this.render();
+  },
+
+  openPicker(idx) {
+    this.pickSlot = idx;
+    const picker = document.getElementById('picker');
+    const list = document.getElementById('picker-list');
+    const o = this.orientation();
+    const current = this.layouts[o][this.editMode][idx];
+    list.innerHTML = '';
+    const groups = {};
+    for (const [id, c] of Object.entries(CONTROLS)) (groups[c.group] = groups[c.group] || []).push(id);
+    const addItem = (container, id, text, sub) => {
+      const b = document.createElement('div');
+      b.className = 'pick' + (id === current ? ' active' : '');
+      b.textContent = text;
+      if (sub) { const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
+      b.addEventListener('click', () => this.assign(id));
+      container.appendChild(b);
+    };
+    const order = this.editMode === 'battle' ? ['Boj', 'Pohyb', 'Hra'] : ['Pohyb', 'Hra', 'Boj'];
+    for (const g of order) {
+      const h = document.createElement('div');
+      h.className = 'pick-group';
+      h.textContent = g;
+      list.appendChild(h);
+      const grid = document.createElement('div');
+      grid.className = 'pick-grid';
+      for (const id of groups[g]) addItem(grid, id, CONTROLS[id].label, CONTROLS[id].name);
+      list.appendChild(grid);
+    }
+    const h = document.createElement('div');
+    h.className = 'pick-grid';
+    addItem(h, null, 'Prázdne miesto', '');
+    list.appendChild(h);
+    picker.classList.remove('hidden');
+    for (const s of document.querySelectorAll('.slot')) s.classList.remove('picking');
+    const slots = document.querySelectorAll('.slot');
+    if (slots[idx]) slots[idx].classList.add('picking');
+  },
+
+  closePicker() {
+    this.pickSlot = -1;
+    document.getElementById('picker').classList.add('hidden');
+    for (const s of document.querySelectorAll('.slot')) s.classList.remove('picking');
+  },
+
+  assign(id) {
+    const o = this.orientation();
+    const layout = this.layouts[o][this.editMode];
+    if (this.pickSlot < 0) return;
+    // a control is only once in a layout: moving it leaves its old slot empty
+    if (id) for (let i = 0; i < layout.length; i++) if (layout[i] === id) layout[i] = null;
+    layout[this.pickSlot] = id;
+    this.closePicker();
+    this.save();
+    this.render();
+  },
+
+  resetLayout() {
+    const o = this.orientation();
+    this.layouts[o][this.editMode] = DEFAULT_LAYOUTS[o][this.editMode].slice();
+    this.save();
+    this.render();
+    toast('Obnovené predvolené rozloženie');
+  },
+
+  // ------------------------------------------------------------ setup
+
+  init() {
+    this.load();
+    document.getElementById('lockbtn').addEventListener('click', () => this.toggleEditing());
+    for (const b of document.querySelectorAll('#editbar [data-mode]')) {
+      b.addEventListener('click', () => { this.editMode = b.dataset.mode; this.closePicker(); this.render(); });
+    }
+    document.getElementById('edit-reset').addEventListener('click', () => this.resetLayout());
+    document.getElementById('edit-done').addEventListener('click', () => this.toggleEditing());
+    document.getElementById('picker-close').addEventListener('click', () => this.closePicker());
+    window.matchMedia('(orientation: portrait)').addEventListener('change', () => { this.closePicker(); this.render(); });
+    // follow the game: battle or exploring
+    setInterval(() => {
+      if (!window.Module || !Module._web_in_battle) return;
+      const b = Module._web_in_battle() !== 0;
+      if (b !== this.battle) {
+        this.battle = b;
+        if (!this.editing) this.render();
+      }
+    }, 300);
+    this.render();
+  },
+};

@@ -43,6 +43,7 @@ function setActions(buttons) {
 function showError(text) {
   overlay.classList.remove('hidden');
   $('app').classList.remove('playing');
+  $('lockbtn').classList.add('hidden');
   setProgress(null);
   setStatus('Nastala chyba.');
   errorEl.classList.remove('hidden');
@@ -282,10 +283,11 @@ function loadRuntime() {
         syncSaves();
         overlay.classList.remove('hidden');
         $('app').classList.remove('playing');
+  $('lockbtn').classList.add('hidden');
         setStatus('Hra bola ukončená.');
         setActions([{ label: 'Hrať znova', onClick: () => location.reload() }]);
       },
-      onRightClickUsed: () => $('tb-rclick').classList.remove('active'),
+      onRightClickUsed: () => Controls.rightClickUsed(),
     };
     const s = document.createElement('script');
     s.src = 'skeldal.js?v=' + encodeURIComponent(BUILD);
@@ -376,6 +378,7 @@ async function startGame(blob) {
 
     overlay.classList.add('hidden');
     $('app').classList.add('playing');
+    $('lockbtn').classList.remove('hidden');
     setInterval(syncSaves, 4000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) syncSaves(); });
     window.addEventListener('pagehide', syncSaves);
@@ -438,7 +441,6 @@ function syncCanvasSize() {
 }
 
 function applyDisplayMode() {
-  $('display-name').textContent = DISPLAY_MODES[displayMode].name;
   if (!window.Module || !Module._web_set_display_mode) return false;
   return Module._web_set_display_mode(displayMode) === 1;
 }
@@ -459,48 +461,17 @@ function whenDisplayReady() {
   window.addEventListener('orientationchange', onResize);
 }
 
+function cycleDisplayMode() {
+  displayMode = (displayMode + 1) % DISPLAY_MODES.length;
+  try { localStorage.setItem('skeldal.display', String(displayMode)); } catch (e) { /* ignore */ }
+  applyDisplayMode();
+  toast(DISPLAY_MODES[displayMode].desc);
+}
+
 function setupControls() {
-  // keys; movement keys repeat while held
-  for (const el of document.querySelectorAll('.tb[data-key]')) {
-    const key = Number(el.dataset.key);
-    let delay = null, repeat = null;
-    const stop = () => {
-      clearTimeout(delay); clearInterval(repeat); delay = repeat = null;
-      el.classList.remove('pressed');
-    };
-    el.addEventListener('pointerdown', (ev) => {
-      ev.preventDefault();
-      el.classList.add('pressed');
-      pushKey(key, false);
-      if (el.hasAttribute('data-repeat')) {
-        delay = setTimeout(() => { repeat = setInterval(() => pushKey(key, false), 260); }, 380);
-      }
-    });
-    el.addEventListener('pointerup', stop);
-    el.addEventListener('pointercancel', stop);
-    el.addEventListener('pointerleave', stop);
-  }
-  const rclick = $('tb-rclick');
-  rclick.addEventListener('pointerdown', (ev) => {
-    ev.preventDefault();
-    if (!window.Module || !Module._web_set_rclick_mode) return;
-    const on = !rclick.classList.contains('active');
-    Module._web_set_rclick_mode(on ? 1 : 0);
-    rclick.classList.toggle('active', on);
-  });
-  $('tb-display').addEventListener('pointerdown', (ev) => {
-    ev.preventDefault();
-    displayMode = (displayMode + 1) % DISPLAY_MODES.length;
-    try { localStorage.setItem('skeldal.display', String(displayMode)); } catch (e) { /* ignore */ }
-    applyDisplayMode();
-    toast(DISPLAY_MODES[displayMode].desc);
-  });
-  $('display-name').textContent = DISPLAY_MODES[displayMode].name;
+  Controls.init();
 
   const input = $('kbd-input');
-  $('tb-kbd').addEventListener('click', () => {
-    if (document.activeElement === input) input.blur(); else input.focus();
-  });
   const stop = (ev) => ev.stopPropagation();
   input.addEventListener('keyup', stop);
   input.addEventListener('keypress', stop);
@@ -519,7 +490,9 @@ function setupControls() {
   });
 
   // iOS: keep the page from scrolling / zooming
-  document.addEventListener('touchmove', (ev) => { if (ev.target !== input) ev.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (ev) => {
+    if (ev.target !== input && !ev.target.closest('#picker-list')) ev.preventDefault();
+  }, { passive: false });
   document.addEventListener('gesturestart', (ev) => ev.preventDefault());
 
   // iOS: audio may only start after a touch

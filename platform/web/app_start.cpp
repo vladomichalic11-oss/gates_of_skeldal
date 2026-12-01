@@ -13,6 +13,14 @@
 #include <thread>
 #include <vector>
 
+// game state for the touch controls (battle layout)
+extern "C" {
+extern char battle;
+EMSCRIPTEN_KEEPALIVE int web_in_battle(void) {
+    return battle ? 1 : 0;
+}
+}
+
 static void show_error(const char *txt) {
     std::cerr << "ERROR: " << txt << std::endl;
     MAIN_THREAD_EM_ASM({
