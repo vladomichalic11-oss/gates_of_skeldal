@@ -1191,20 +1191,32 @@ void display_items_in_inv(THUMAN *h)
 
         ikn=glob_items[it-1].ikona;
         put_picture(xr,yr,ico_extract(ikn));
-        if (material_count(it)>1)   // web: size of a material stack
-           {
-           char cnt[8];
-           sprintf(cnt,"%d",material_count(it));
-           set_font(H_FBOLD,RGB555(31,31,31));
-           set_aligned_position(xr+44,yr+54,2,2,cnt);
-           outtext(cnt);
-           }
         }
      xr+=INV_XS;
      x++;if (x>=6)
         {
         xr=INV_X;yr+=INV_YS;x=0;
         }
+     }
+  }
+
+// web: sizes of material stacks, drawn over the backpack at the end
+static void display_material_counts(THUMAN *h)
+  {
+  int i,xr=INV_X,yr=INV_Y,x=0;
+  for(i=0;i<h->inv_size;i++)
+     {
+     int it=h->inv[i];
+     if (it && material_count(it)>1)
+        {
+        char cnt[8];
+        sprintf(cnt,"%d",material_count(it));
+        set_font(H_FBOLD,RGB555(31,31,31));
+        set_aligned_position(xr+44,yr+54,2,2,cnt);
+        outtext(cnt);
+        }
+     xr+=INV_XS;
+     x++;if (x>=6) {xr=INV_X;yr+=INV_YS;x=0;}
      }
   }
 
@@ -1627,6 +1639,7 @@ void redraw_inventory()
   write_pocet_sipu();
   display_rings();
   other_draw();
+  if (inv_view_mode==0 && ~human_selected->stare_vls[VLS_KOUZLA] & SPL_DEMON && ~human_selected->vlastnosti[VLS_KOUZLA] & SPL_STONED) display_material_counts(human_selected);
   info_box_drawed=0;
   free(info_box_below);
   info_box_below=NULL;
