@@ -396,7 +396,7 @@ const Quests = (() => {
     state.quests = [
       { kind: 'any', title: 'Lovec', desc: `Zabi ${n1} ľubovoľných príšer.`, goal: n1, exp: 10, gold: 1 },
       typeQuest(r),
-      { kind: 'veteran', title: 'Návrat lovca', desc: `Zabi ${n3} obnovené príšery (LV2 a vyššie). Elita sa počíta za 3.`, goal: n3, exp: 20, gold: 2 },
+      { kind: 'veteran', title: 'Návrat lovca', desc: `Zabi ${n3} ${n3 < 5 ? 'obnovené príšery' : 'obnovených príšer'} (LV2 a vyššie). Elita sa počíta za 3.`, goal: n3, exp: 20, gold: 2 },
     ].map((q) => Object.assign(q, { progress: 0, done: false }));
     state.allDone = false;
   }
@@ -424,7 +424,22 @@ const Quests = (() => {
 
   function streakBonus() {
     // completed every day in a row: +10 % per day, at most +50 %
-    return Math.min(state.streak, 5) * 10;
+    return Math.max(0, Math.min(state.streak - 1, 5)) * 10;
+  }
+
+  // messages one after another (several challenges can end with one kill)
+  const queue = [];
+  let showing = false;
+  function say(text, ms) {
+    queue.push([text, ms]);
+    if (!showing) next();
+  }
+  function next() {
+    const m = queue.shift();
+    if (!m) { showing = false; return; }
+    showing = true;
+    toast(m[0], m[1]);
+    setTimeout(next, m[1] + 300);
   }
 
   function onKill(name, elite, level) {
@@ -442,7 +457,7 @@ const Quests = (() => {
         q.done = true;
         state.total++;
         const gold = grant(q.exp, q.gold);
-        toast(`🎯 Výzva splnená: ${q.title}! +${q.exp} % úrovne skúseností, +${gold} zlatých`, 5000);
+        say(`🎯 Výzva splnená: ${q.title}! +${q.exp} % úrovne skúseností, +${gold} zlatých`, 4500);
       }
     }
     if (!state.allDone && state.quests.every((q) => q.done)) {
@@ -451,7 +466,7 @@ const Quests = (() => {
       state.lastAll = state.date;
       const bonus = 15 + Math.round(15 * streakBonus() / 100);
       const gold = grant(bonus, 2 * (1 + streakBonus() / 100));
-      setTimeout(() => toast(`🏹 Všetky denné výzvy splnené! Bonus +${bonus} % úrovne, +${gold} zlatých · séria ${state.streak} ${state.streak === 1 ? 'deň' : state.streak < 5 ? 'dni' : 'dní'}`, 6000), 5200);
+      say(`🏹 Všetky denné výzvy splnené! Bonus +${bonus} % úrovne, +${gold} zlatých · séria ${state.streak} ${state.streak === 1 ? 'deň' : state.streak < 5 ? 'dni' : 'dní'}`, 6000);
     }
     return changed;
   }
