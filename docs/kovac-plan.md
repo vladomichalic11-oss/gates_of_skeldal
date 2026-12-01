@@ -14,22 +14,24 @@ Zistenia z dát: steny = 1 obrázok spredu (500x750, horná časť 500x320 je pr
 4. Vlastné dvere a štít v meste (perspektívne textúry steny)
 5. Enchanty
 
-## Materiály - návrh podľa skutočných príšer v hre (čaká na schválenie)
-- Skřet (všetky varianty, SKRETI 45) -> Skřetí tesák
-- Stryga (SKRETI 14) -> Dráp strygy
-- Dryada / Dryada u trunu (lučištnice, LESDRIAD 34) -> Tětiva dryády
-- Apagh, Apagh číhač (LESZA 27) -> Tesák apagha
-- Bruxa (LESZA 7) -> Upíří blána
-- Duch (LESZACAR 7, SOUTESKA 8) -> Esence ducha
-- Knecht * (NEVIDITE 36) -> Černá ocel
-- Mnich * (NEVIDITE 34) -> Rituální pečeť
-- Piraňa (PODVODOU 67) -> Piraní zub
-- Vodní element (PODVODOU 9) -> Vodní krystal
-- Pavouk (PODZEMI 10) -> Pavoučí vlákno
-- Grifon, Grifon číhač (VET_HORA 10) -> Grifoní dráp
-- Ledový drak (JESKYNE 2) -> Dračí šupina
-Troll (1x, P_LESY_1) a Zenox (1x, P_LESY_2, dialóg) sú jedinečné - nehodia sa.
-"Temný rytíř" a "Pwok" v hre nie sú.
+## Materiály - priradenie (ikony 55x45 v assets/materials/)
+- 00 Skřet (všetky varianty, SKRETI 45) -> Skřetí ruda - Hrubý kus rezavé rudy
+- 01 Stryga (SKRETI 14) -> Strygí odvar - Zelený páchnoucí odvar
+- 02 Dryada, Dryada u trunu (lučištnice, LESDRIAD 34) -> Tětiva dryády - Tenká stříbřitá tětiva
+- 03 Apagh, Apagh číhač (LESZA 27) -> Tesák apagha - Ostrý zahnutý tesák
+- 04 Bruxa (LESZA 7) -> Upíří blána - Svraštělá tmavě rudá blána
+- 05 Duch (LESZACAR 7, SOUTESKA 8) -> Esence ducha - Mléčná mlha v lahvičce
+- 06 Knecht * (NEVIDITE 36) -> Černá ocel - Úlomek tmavého plátu
+- 07 Mnich * (NEVIDITE 34) -> Rituální pečeť - Malý ošoupaný kovový symbol
+- 08 Piraňa (PODVODOU 67) -> Piraní zub - Drobný trojúhelníkový zub
+- 09 Vodní element (PODVODOU 9) -> Vodní jádro - Zářivé modré jádro
+- 10 Pavouk (PODZEMI 10) -> Pavoučí vlákno - Zamotané šedobílé vlákno (ikona prefarbená do šeda)
+- 11 Grifon, Grifon číhač (VET_HORA 10) -> Grifoní dráp - Mohutný zlatohnědý dráp
+- 12 Mag (Ice/Wind/podzemi, ~97) -> Magický krystal - Fialový krystal plný many
+- 13 Golem z kostí (SOUTESKA 4) -> Kost golema - Popraskaná kost
+Nepoužité: zvitok s pečaťou (na enchanty neskôr).
+Chýba (voliteľné): Ledový drak, Ohnivý muž (28), Ohnivý drak, Tworg (11), Dryada už má.
+Troll a Zenox sú jedinečné, "Temný rytíř" a "Pwok" v hre nie sú.
 
 ## Pôvodný zoznam od hráča (príšera -> materiál, popis)
 - Troll -> Trollí úlomek - Kus drsného sivého kameňa
