@@ -767,6 +767,25 @@ void SDLContext::web_frame(void *arg) {
     }
 }
 
+// a left click at a point of the 640x480 game screen
+void SDLContext::web_inject_click(int gx, int gy) {
+    if (!_window) return;
+    SDL_Rect winrc = get_window_aspect_rect();
+    SDL_Point w = to_window_point(winrc, SDL_Point{gx, gy});
+    SDL_Event e = {};
+    e.type = SDL_MOUSEMOTION;
+    e.motion.x = w.x; e.motion.y = w.y;
+    SDL_PushEvent(&e);
+    e = {};
+    e.type = SDL_MOUSEBUTTONDOWN;
+    e.button.button = SDL_BUTTON_LEFT; e.button.state = SDL_PRESSED;
+    e.button.x = w.x; e.button.y = w.y;
+    SDL_PushEvent(&e);
+    e.type = SDL_MOUSEBUTTONUP;
+    e.button.state = SDL_RELEASED;
+    SDL_PushEvent(&e);
+}
+
 bool SDLContext::web_set_canvas_size(int w, int h) {
     if (!_window || !_renderer || w < 64 || h < 64) return false;
     int cw, ch;

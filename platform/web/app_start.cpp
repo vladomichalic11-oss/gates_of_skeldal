@@ -7,6 +7,7 @@
 #include "../../game/skeldal.h"
 #include "../platform.h"
 #include "../error.h"
+#include "../sdl/global_context.h"
 #include <emscripten.h>
 #include <iostream>
 #include <string>
@@ -16,8 +17,23 @@
 // game state for the touch controls (battle layout)
 extern "C" {
 extern char battle;
+int web_stat_points(void);
+void web_stat_plus_pos(int id, int *x, int *y);
+
 EMSCRIPTEN_KEEPALIVE int web_in_battle(void) {
     return battle ? 1 : 0;
+}
+
+// stats sheet: points left to distribute (0 = sheet not shown)
+EMSCRIPTEN_KEEPALIVE int web_get_stat_points(void) {
+    return web_stat_points();
+}
+
+// stats sheet: press the "+" of stat 0-3 (strength, magic, mobility, dexterity)
+EMSCRIPTEN_KEEPALIVE void web_click_stat(int id) {
+    int x, y;
+    web_stat_plus_pos(id, &x, &y);
+    get_sdl_global_context().web_inject_click(x, y);
 }
 }
 

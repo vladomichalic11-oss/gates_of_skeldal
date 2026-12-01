@@ -125,6 +125,22 @@
   #progress { width: 100%; height: 6px; background: #2a2418; border-radius: 3px; overflow: hidden; margin-top: 12px; }
   #progress > div { height: 100%; width: 0; background: var(--gold); transition: width .15s; }
   #error { color: #ff8a7a; white-space: pre-wrap; text-align: left; font-size: 13px; }
+  #statbar {
+    position: fixed; z-index: 4; box-sizing: border-box; padding: 10px;
+    background: rgba(20,16,10,.96); border: 1px solid var(--gold); border-radius: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .st-title { font-size: 14px; text-align: center; }
+  .st-title b { color: var(--gold); font-size: 18px; }
+  .st-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .st-btn {
+    border: 1px solid var(--gold); background: #2a2112; color: var(--gold); border-radius: 10px;
+    font-size: 30px; font-weight: 800; line-height: 1; padding: 10px 2px 8px;
+    display: flex; flex-direction: column; align-items: center; touch-action: none;
+  }
+  .st-btn small { font-size: 12px; color: var(--txt); font-weight: 600; margin-top: 4px; }
+  .st-btn.pressed { background: #b8892f; color: #000; }
+  @media (orientation: landscape) { .st-btns { grid-template-columns: 1fr; } .st-btn { font-size: 24px; padding: 6px 2px; } }
   #toast {
     position: fixed; left: 50%; top: calc(var(--st) + 64px); transform: translateX(-50%); z-index: 5;
     background: rgba(20,16,10,.92); border: 1px solid var(--line); color: var(--txt);
@@ -142,6 +158,15 @@
   <div id="panelB" class="panel"></div>
 </div>
 <div id="lockbtn" class="hidden">🔒</div>
+<div id="statbar" class="hidden">
+  <div class="st-title">Body na rozdelenie: <b id="st-points">0</b></div>
+  <div class="st-btns">
+    <div class="st-btn" data-stat="0">+<small>Sila</small></div>
+    <div class="st-btn" data-stat="1">+<small>Mágia</small></div>
+    <div class="st-btn" data-stat="2">+<small>Pohyb</small></div>
+    <div class="st-btn" data-stat="3">+<small>Obratnosť</small></div>
+  </div>
+</div>
 <div id="editbar" class="hidden">
   <span>Upravuješ:</span>
   <div class="seg"><div data-mode="explore">Prieskum</div><div data-mode="battle">Boj</div></div>

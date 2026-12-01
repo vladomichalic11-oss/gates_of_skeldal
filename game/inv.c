@@ -1725,6 +1725,24 @@ char vls_click(int id,int xa,int ya,int xr,int yr)
 
 
 
+// touch screen support (web version): is the stats sheet with "+" buttons
+// shown and how many points can be distributed
+int web_stat_points(void)
+  {
+  if (cur_mode!=MD_INV || human_selected==NULL) return 0;
+  if (!(inv_view_mode || human_selected->stare_vls[VLS_KOUZLA] & SPL_DEMON
+        || human_selected->vlastnosti[VLS_KOUZLA] & SPL_STONED)) return 0;
+  return human_selected->bonus;
+  }
+
+// screen position of the "+" button of a stat (0-3)
+void web_stat_plus_pos(int id, int *x, int *y)
+  {
+  if (id<0 || id>3) id=0;
+  *x=INV_DESC_X+COL_STEP*script[id].col+4;
+  *y=INV_DESC_Y+LINE_STEP*script[id].line+3;
+  }
+
 void inv_item_info_box(EVENT_MSG *msg,void **data)
   {
   MS_EVENT *ms;

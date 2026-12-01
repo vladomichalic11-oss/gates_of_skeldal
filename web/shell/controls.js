@@ -254,6 +254,22 @@ const Controls = {
     el.addEventListener('pointerleave', stop);
   },
 
+  updateStatBar() {
+    const bar = document.getElementById('statbar');
+    const pts = (!this.editing && window.Module && Module._web_get_stat_points) ? Module._web_get_stat_points() : 0;
+    if (pts <= 0) { bar.classList.add('hidden'); return; }
+    document.getElementById('st-points').textContent = pts;
+    const game = document.getElementById('canvas').getBoundingClientRect();
+    if (this.orientation() === 'portrait') {
+      Object.assign(bar.style, { left: '10px', right: '10px', top: (game.bottom + 10) + 'px', width: '', bottom: '' });
+    } else {
+      const panel = document.getElementById('panelA').getBoundingClientRect();
+      Object.assign(bar.style, { left: (panel.left + 2) + 'px', width: Math.max(120, panel.width - 4) + 'px',
+                                 top: '10px', right: '', bottom: '' });
+    }
+    bar.classList.remove('hidden');
+  },
+
   rightClickUsed() {
     this.rclickOn = false;
     for (const s of document.querySelectorAll('.slot[data-ctrl="rclick"]')) s.classList.remove('active');
@@ -356,6 +372,17 @@ const Controls = {
     document.getElementById('edit-done').addEventListener('click', () => this.toggleEditing());
     document.getElementById('picker-close').addEventListener('click', () => this.closePicker());
     window.matchMedia('(orientation: portrait)').addEventListener('change', () => { this.closePicker(); this.render(); });
+    // stats sheet: big "+" buttons while there are points to distribute
+    for (const b of document.querySelectorAll('.st-btn')) {
+      b.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        if (!window.Module || !Module._web_click_stat) return;
+        b.classList.add('pressed');
+        setTimeout(() => b.classList.remove('pressed'), 150);
+        Module._web_click_stat(Number(b.dataset.stat));
+      });
+    }
+    setInterval(() => this.updateStatBar(), 250);
     // follow the game: battle or exploring
     setInterval(() => {
       if (!window.Module || !Module._web_in_battle) return;
