@@ -289,6 +289,7 @@ function loadRuntime() {
       },
       onRightClickUsed: () => Controls.rightClickUsed(),
       onCtrlClickUsed: () => Controls.ctrlClickUsed(),
+      onFramePresented: () => HDFilter.onFrame(),
     };
     const s = document.createElement('script');
     s.src = 'skeldal.js?v=' + encodeURIComponent(BUILD);
@@ -419,7 +420,10 @@ const DISPLAY_MODES = [
   { name: 'ostrý', desc: 'Ostrý obraz v plnom rozlíšení displeja' },
   { name: 'hladký', desc: 'Hladký (vyhladené pixely)' },
   { name: 'CRT', desc: 'Retro CRT – riadky ako na starom monitore' },
+  { name: 'HD', desc: 'HD filter – zaostrený a vyhladený obraz' },
 ];
+const DISPLAY_ORDER = [0, 1, 3, 2];  // ostrý → hladký → HD → CRT
+const MODE_HD = 3;
 let displayMode = Number(localStorage.getItem('skeldal.display') || 0) % DISPLAY_MODES.length;
 
 let toastTimer;
@@ -431,9 +435,14 @@ function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
 }
 
-// render at the real pixel resolution of the screen
+// render at the real pixel resolution of the screen (in HD mode the game
+// renders 1:1 and the HD filter scales it to the screen)
 function syncCanvasSize() {
   if (!window.Module || !Module._web_set_canvas_size) return false;
+  if (HDFilter.isEnabled()) {
+    HDFilter.resize();
+    return Module._web_set_canvas_size(HDFilter.size[0], HDFilter.size[1]) === 1;
+  }
   const r = $('canvas').getBoundingClientRect();
   if (r.width < 10) return false;
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -443,7 +452,11 @@ function syncCanvasSize() {
 
 function applyDisplayMode() {
   if (!window.Module || !Module._web_set_display_mode) return false;
-  return Module._web_set_display_mode(displayMode) === 1;
+  const hd = displayMode === MODE_HD && HDFilter.setEnabled(true);
+  if (!hd) HDFilter.setEnabled(false);
+  if (displayMode === MODE_HD && !hd) displayMode = 0;   // no WebGL: fall back to sharp
+  syncCanvasSize();
+  return Module._web_set_display_mode(hd ? 0 : displayMode) === 1;
 }
 
 // the SDL window is created a moment after the game starts
@@ -463,7 +476,7 @@ function whenDisplayReady() {
 }
 
 function cycleDisplayMode() {
-  displayMode = (displayMode + 1) % DISPLAY_MODES.length;
+  displayMode = DISPLAY_ORDER[(DISPLAY_ORDER.indexOf(displayMode) + 1) % DISPLAY_ORDER.length];
   try { localStorage.setItem('skeldal.display', String(displayMode)); } catch (e) { /* ignore */ }
   applyDisplayMode();
   toast(DISPLAY_MODES[displayMode].desc);

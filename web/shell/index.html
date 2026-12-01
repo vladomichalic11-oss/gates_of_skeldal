@@ -24,10 +24,14 @@
   }
   /* ---------- layout ---------- */
   #app { position: fixed; inset: 0; display: grid; }
-  #canvas {
+  #canvas, #hd {
     grid-area: game; display: block; background: #000; outline: none;
     aspect-ratio: 4 / 3; height: auto !important; justify-self: center; align-self: center;
   }
+  /* HD filter: the game canvas still gets the touches, the filtered copy is on top */
+  #hd { display: none; pointer-events: none; z-index: 1; }
+  #app.hd #hd { display: block; }
+  #app.hd #canvas { opacity: 0; }
   .panel { display: none; gap: 7px; box-sizing: border-box; min-height: 0; }
   #app.playing .panel { display: grid; }
   @media (orientation: landscape) {
@@ -35,7 +39,7 @@
       grid-template-columns: 1fr auto 1fr; grid-template-areas: "a game b";
       padding: var(--st) var(--sr) 0 var(--sl);
     }
-    #canvas { width: min(calc((100dvh - var(--st)) * 4 / 3),
+    #canvas, #hd { width: min(calc((100dvh - var(--st)) * 4 / 3),
                          calc(100vw - var(--sl) - var(--sr) - 200px)) !important; }
     #panelA { grid-area: a; padding: 10px 8px 52px 4px; height: 100dvh; max-width: 220px; width: 100%; justify-self: center; }
     #panelB { grid-area: b; padding: 10px 4px 10px 8px; height: 100dvh; max-width: 160px; width: 100%; justify-self: center; }
@@ -47,7 +51,7 @@
       /* extra space on top: iOS blurs the area right under the status bar */
       padding: calc(var(--st) + 34px) var(--sr) var(--sb) var(--sl);
     }
-    #canvas { width: 100% !important; align-self: start; }
+    #canvas, #hd { width: 100% !important; align-self: start; }
     #panelA { grid-area: a; padding: 12px 10px 48px; }
   }
   /* ---------- buttons ---------- */
@@ -132,6 +136,7 @@
 <body>
 <div id="app">
   <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <canvas id="hd"></canvas>
   <div id="panelA" class="panel"></div>
   <div id="panelB" class="panel"></div>
 </div>
@@ -161,6 +166,7 @@
 </div>
 <input id="file-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="position:fixed;left:-1000px;top:0;width:1px;height:1px;opacity:0">
 
+<script src="filter.js?v=__BUILD__"></script>
 <script src="controls.js?v=__BUILD__"></script>
 <script src="app.js?v=__BUILD__"></script>
 </body>

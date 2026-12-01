@@ -1052,6 +1052,10 @@ void SDLContext::refresh_screen() {
         SDL_RenderCopy(_renderer.get(), _crt_effect.get(), NULL, &winrc);
     }
     SDL_RenderPresent(_renderer.get());
+#ifdef __EMSCRIPTEN__
+    // the HD filter (web/shell/filter.js) takes the frame from here
+    EM_ASM({ if (Module.onFramePresented) Module.onFramePresented(); });
+#endif
 
 }
 
