@@ -31,7 +31,6 @@ short caster;
 short vybrana_zbran=-1;
 static char group_flee = 0;
 char plr_switcher[POCET_POSTAV];
-int web_dual_strike = 0;   // web option: 1 = an action with two weapons strikes with both (original)
 static int pohyblivost_counter[POCET_POSTAV];
 static int autostart_round=0;
 
@@ -1370,10 +1369,7 @@ void jadro_souboje(EVENT_MSG *msg,void **unused) //!!!! Jadro souboje
                              break;
                   }
                 case AC_ATTACK:pouzij_zbran(p,p->provadena_akce->data1);
-                            // two weapons: the original game strikes with both
-                            // in one action; the web version (by default) with
-                            // one of them, the hands alternate
-                            if (web_dual_strike && p->provadena_akce->data1 == 2 && plr_switcher[p-postavy] == 1) {
+                            if (p->provadena_akce->data1 == 2 && plr_switcher[p-postavy] == 1) {
                                 prave_hraje--;
                                 neco_v_pohybu = 1;
                                 return;

@@ -21,7 +21,6 @@ int web_stat_points(void);
 int web_gesture_mode(void);
 extern int web_difficulty;
 extern int web_hunger_mode;
-extern int web_dual_strike;
 
 const char *web_bestiary_json(void);
 const char *web_kills_json(uint32_t from);
@@ -45,10 +44,9 @@ EMSCRIPTEN_KEEPALIVE int web_get_party_level(void) {
 }
 
 // options of the web version (set before and during the game)
-EMSCRIPTEN_KEEPALIVE void web_set_options(int difficulty, int hunger, int dual_strike) {
+EMSCRIPTEN_KEEPALIVE void web_set_options(int difficulty, int hunger) {
     if (difficulty >= 0 && difficulty < 4) web_difficulty = difficulty;
     if (hunger >= 0 && hunger < 3) web_hunger_mode = hunger;
-    if (dual_strike >= 0 && dual_strike < 2) web_dual_strike = dual_strike;
 }
 void web_stat_plus_pos(int id, int *x, int *y);
 

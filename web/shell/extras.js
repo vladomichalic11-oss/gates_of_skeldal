@@ -15,15 +15,11 @@ const Options = (() => {
     { name: 'Polovičný', desc: 'jedlo a voda ubúdajú o polovicu pomalšie' },
     { name: 'Vypnutý', desc: 'hlad ani smäd neexistujú' },
   ];
-  const DUAL = [
-    { name: 'Jeden úder', desc: 's dvoma zbraňami útočí jedna akcia jednou zbraňou, ruky sa striedajú' },
-    { name: 'Pôvodné', desc: 'jedna akcia = úder oboma zbraňami, ako v pôvodnej hre' },
-  ];
-  let opts = { difficulty: 1, hunger: 0, dual: 0 };
+  let opts = { difficulty: 1, hunger: 0 };
   try { Object.assign(opts, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ }
 
   function apply() {
-    if (window.Module && Module._web_set_options) Module._web_set_options(opts.difficulty, opts.hunger, opts.dual);
+    if (window.Module && Module._web_set_options) Module._web_set_options(opts.difficulty, opts.hunger);
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ }
@@ -54,9 +50,6 @@ const Options = (() => {
     });
     segment(document.getElementById('opt-hunger'), HUNGER, opts.hunger, (i) => {
       opts.hunger = i; save(); render();
-    });
-    segment(document.getElementById('opt-dual'), DUAL, opts.dual, (i) => {
-      opts.dual = i; save(); render();
     });
   }
 
