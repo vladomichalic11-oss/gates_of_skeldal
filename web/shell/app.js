@@ -264,6 +264,7 @@ function showReady(blob) {
 // ---------------------------------------------------------------- runtime
 
 let runtimeReady;
+let gameStarted = false;
 function loadRuntime() {
   if (runtimeReady) return runtimeReady;
   runtimeReady = new Promise((resolve, reject) => {
@@ -276,6 +277,7 @@ function loadRuntime() {
       onRuntimeInitialized: () => resolve(window.Module),
       onAbort: (what) => showError('Hra spadla: ' + what),
       onGameError: (msg) => showError(msg),
+      onWorkerCrash: (stack) => showError('Hra spadla:\n' + stack),
       onGameExit: () => {
         syncSaves();
         overlay.classList.remove('hidden');
@@ -378,6 +380,7 @@ async function startGame(blob) {
     document.addEventListener('visibilitychange', () => { if (document.hidden) syncSaves(); });
     window.addEventListener('pagehide', syncSaves);
 
+    gameStarted = true;
     Module.callMain(['-f', '/skeldal_web.ini']);
   } catch (e) {
     showError(String(e && e.message || e));
@@ -458,6 +461,13 @@ function setupControls() {
 }
 
 // ---------------------------------------------------------------- start
+
+window.addEventListener('error', (e) => {
+  if (!gameStarted) return;
+  setTimeout(() => {   // a more detailed report from the worker may follow
+    if (errorEl.classList.contains('hidden')) showError('Hra spadla: ' + (e.message || e));
+  }, 500);
+});
 
 (async function main() {
   try {

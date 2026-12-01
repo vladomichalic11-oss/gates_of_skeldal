@@ -396,7 +396,7 @@ void send_message(int message,...)
 
 
 
-void timer(EVENT_MSG *msg)
+void timer(EVENT_MSG *msg, void **user_data)
   {
   static uint32_t lasttime=0;
   if (msg->msg==E_WATCH)

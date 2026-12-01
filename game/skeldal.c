@@ -1138,7 +1138,7 @@ void *map_keyboard(EVENT_MSG *msg,void **usr);
 
 char doNotLoadMapState=0;
 
-static int reload_map_handler(EVENT_MSG *msg,void **usr)
+static void reload_map_handler(EVENT_MSG *msg,void **usr)
 {
 extern char running_battle;
   if (msg->msg==E_RELOADMAP)
@@ -1165,7 +1165,6 @@ extern char running_battle;
     load_shops();
     send_message(E_CLOSE_MAP);
   }
-  return 0;
 }
 
 void enter_game(void)

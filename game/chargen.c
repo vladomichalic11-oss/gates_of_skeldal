@@ -24,7 +24,7 @@
 
 void display_items_wearing(THUMAN *h);
 void inv_display_vlastnosti();;
-extern void (*inv_redraw)(char);
+extern void (*inv_redraw)(void);
 void write_human_big_name(char *c);
 
 #define MSG_COLOR1 RGB555(30,30,23)
@@ -509,12 +509,16 @@ static char vol_vlastnosti(int id,int xa,int ya,int xr,int yr)
 
 static int edit_task=-1;
 
-static void edit_name()
+static void edit_name(char _);
+// exit procedure of type_text_v2 (called with one char argument)
+static void edit_name_exit(char ok) {edit_name(ok);}
+
+static void edit_name(char _)
   {
   if (shut_downing_text) return;
   curcolor=0;bar32(120,2,120+104,16);
   edit_task=add_task(16384,type_text_v2,postavy[cur_edited].jmeno,120,2,104,
-     sizeof(postavy[cur_edited].jmeno)-1,H_FONT6,RGB555(31,31,0),edit_name);
+     sizeof(postavy[cur_edited].jmeno)-1,H_FONT6,RGB555(31,31,0),edit_name_exit);
   }
 
 static void stop_edit_name()
@@ -544,7 +548,7 @@ static void stop_edit_name()
   cur_polomer=save_values[cur_edited][1];
   vypocet_vlastnosti(cur_angle,&cur_vls);
   cur_xicht=postavy[cur_edited].xicht;
-  edit_name();
+  edit_name(0);
   bott_draw(1);
   redraw_generator();
   return 1;
@@ -628,6 +632,12 @@ void generuj_postavu(THUMAN *h)
   //postava je vygenerovana
   }
 
+static void redraw_page3(char _);
+static void redraw_svitek(char _);
+// inv_redraw is called without arguments (see inv.c)
+static void redraw_page3_noarg(void) {redraw_page3(0);}
+static void redraw_svitek_noarg(void) {redraw_svitek(0);}
+
 static void redraw_page3(char _)
   {
   update_mysky();
@@ -640,7 +650,7 @@ static void redraw_page3(char _)
   displ_button(b_disables,b_texty);
   ukaz_mysku();
   showview(0,0,0,0);
-  inv_redraw=redraw_page3;
+  inv_redraw=redraw_page3_noarg;
   }
 
 
@@ -671,7 +681,7 @@ static void redraw_svitek(char _)
   displ_button(b_disables,b_texty);
   ukaz_mysku();
   showview(0,0,0,0);
-  inv_redraw=redraw_svitek;
+  inv_redraw=redraw_svitek_noarg;
   }
 
 
@@ -687,7 +697,7 @@ static char validate_character(THUMAN *h)
   id,xa,ya,xr,yr;
   cur_edited=select_player;
   schovej_mysku();
-  edit_name();
+  edit_name(0);
   draw_other_bar();
   send_message(E_CLOSE_GEN,0);
   ukaz_mysku();
@@ -706,7 +716,7 @@ char potvrzeno(char *text,void (*redraw)(char))
   stop_edit_name();
   i=message(2,0,1,texty[118],text,texty[114],texty[115])==0;
   redraw(0);
-  edit_name();
+  edit_name(0);
   return i;
   }
 
@@ -725,7 +735,7 @@ static char view_another_click2(int id,int xa,int ya,int xr,int yr)
   bott_draw(1);
   human_selected=postavy+id;
   cur_edited=id;
-  edit_name();
+  edit_name(0);
   redraw_page3(0);
   if (del_mode)
      if (potvrzeno(texty[117],redraw_page3))
@@ -827,7 +837,7 @@ char gen_exit_editor(int id,int xa,int ya,int xr,int yr)
       game_display_cancel_quit_request();
      if (id==2)redraw_generator(1);
      else redraw_svitek(0);
-     edit_name();
+     edit_name(0);
      }
   return 1;
   }
@@ -862,7 +872,7 @@ char enter_generator()
      vypocet_vlastnosti(cur_angle,&cur_vls);
      b_disables=0x7;
      redraw_generator(rep);if (!rep)effect_show();rep=1;
-     edit_name();
+     edit_name(0);
      change_click_map(clk_page1,CLK_PAGE1);
      was_enter=0;
      do

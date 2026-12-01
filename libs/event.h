@@ -152,7 +152,7 @@ void raise_error(int error_number);
 EVENT_MSG *task_wait_event(int32_t event_number);
 char is_running(int id_num);
 */
-void timer(EVENT_MSG *msg);
+void timer(EVENT_MSG *msg, void **user_data);
 
 
 #define EVENT_HALT -1

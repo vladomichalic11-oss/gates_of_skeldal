@@ -50,6 +50,7 @@ if(EMSCRIPTEN)
         -pthread
         -fexceptions
         --profiling-funcs
+        --pre-js ${CMAKE_CURRENT_LIST_DIR}/web/pre.js
         -sPTHREAD_POOL_SIZE=16
         -sDEFAULT_PTHREAD_STACK_SIZE=4MB
         -sSTACK_SIZE=4MB

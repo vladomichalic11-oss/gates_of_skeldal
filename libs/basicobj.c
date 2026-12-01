@@ -241,12 +241,12 @@ void draw_status_line(char *c)
   showview(0,y-2,SCR_WIDTH_X-1,ysize+5);
   }
 
-void status_mem_info(EVENT_MSG *msg)
+void status_mem_info(EVENT_MSG *msg, void **user_data)
   {
 
   }
 
-void status_idle(EVENT_MSG *msg)
+void status_idle(EVENT_MSG *msg, void **user_data)
   {
   if (msg->msg==E_INIT) return;
   send_message(E_STATUS_LINE,msg->msg);
@@ -299,7 +299,7 @@ void status_line(EVENT_MSG *msg, T_EVENT_ROOT **user_data) {
     return;
 }
 
-void mouse_xy(EVENT_MSG *msg)
+void mouse_xy(EVENT_MSG *msg, void **user_data)
   {
   char **c = va_arg(msg->data, char **);
 
@@ -309,7 +309,7 @@ void mouse_xy(EVENT_MSG *msg)
   return ;
   }
 
-void show_time(EVENT_MSG *msg)
+void show_time(EVENT_MSG *msg, void **user_data)
   {
     char **c = va_arg(msg->data, char **);
   time_t t;
