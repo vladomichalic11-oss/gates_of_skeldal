@@ -126,3 +126,62 @@ const Bestiary = (() => {
   }
   return { init, open, close };
 })();
+
+const Achievements = (() => {
+  const KEY = 'skeldal.ach';
+  const LIST = [
+    // from the original game (Steam achievements)
+    { id: 'ACH_FIRST_KILL', name: 'Prvá krv', desc: 'Zabi prvú príšeru.' },
+    { id: 'ACH_ALL_PARTY', name: 'Plná družina', desc: 'Maj v družine všetkých šesť hrdinov.' },
+    { id: 'ACH_ORC_TREASURE', name: 'Skretí poklad', desc: 'Nájdi poklad skretov.' },
+    { id: 'ACH_FIRE', name: 'Večný oheň', desc: 'Získaj večný oheň.' },
+    { id: 'ACH_HEART', name: 'Srdce zeme', desc: 'Získaj srdce zeme.' },
+    { id: 'ACH_FOUNTAIN', name: 'Voda zo studne', desc: 'Získaj vodu z Mitchelovej studne.' },
+    { id: 'ACH_HAMMER', name: 'Kladivo vetra', desc: 'Získaj kladivo vetra.' },
+    { id: 'ACH_SCROLL', name: 'Zvitok víťazstva', desc: 'Získaj zvitok víťazstva.' },
+    { id: 'ACH_END_GAME', name: 'Brány zatvorené', desc: 'Dohraj hru.' },
+    // web version
+    { id: 'ACH_ELITE_FIRST', name: 'Lovec šampiónov', desc: 'Zabi prvú elitnú príšeru.' },
+    { id: 'ACH_ELITE_10', name: 'Postrach elít', desc: 'Zabi 10 elitných príšer.' },
+    { id: 'ACH_LV5', name: 'Nezlomný', desc: 'Zabi príšeru úrovne LV5 alebo vyššej.' },
+    { id: 'ACH_KILLS_100', name: 'Stovka', desc: 'Zabi spolu 100 príšer.' },
+    { id: 'ACH_KILLS_500', name: 'Kat', desc: 'Zabi spolu 500 príšer.' },
+    { id: 'ACH_BEST_25', name: 'Znalec', desc: 'Zabi 25 príšer jedného druhu (prvý bonus v bestiári).' },
+    { id: 'ACH_BEST_100', name: 'Odborník', desc: 'Zabi 100 príšer jedného druhu.' },
+    { id: 'ACH_BEST_250', name: 'Majster lovu', desc: 'Zabi 250 príšer jedného druhu.' },
+  ];
+  let unlocked = {};
+  try { unlocked = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { unlocked = {}; }
+
+  function unlock(id) {
+    if (unlocked[id]) return;
+    const a = LIST.find((x) => x.id === id);
+    unlocked[id] = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(unlocked)); } catch (e) { /* ignore */ }
+    if (a) toast('🏆 Úspech: ' + a.name + ' – ' + a.desc, 5000);
+  }
+
+  function render() {
+    const box = document.getElementById('achievements-list');
+    const done = LIST.filter((a) => unlocked[a.id]).length;
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'ach-count';
+    head.textContent = `Splnené ${done} z ${LIST.length}`;
+    box.appendChild(head);
+    for (const a of LIST) {
+      const row = document.createElement('div');
+      row.className = 'ach-row' + (unlocked[a.id] ? ' done' : '');
+      row.innerHTML = '<div class="ach-icon"></div><div><b></b><div class="ach-desc"></div></div>';
+      row.querySelector('.ach-icon').textContent = unlocked[a.id] ? '🏆' : '🔒';
+      row.querySelector('b').textContent = a.name;
+      row.querySelector('.ach-desc').textContent = a.desc +
+        (unlocked[a.id] ? ' · ' + new Date(unlocked[a.id]).toLocaleDateString('sk-SK') : '');
+      box.appendChild(row);
+    }
+  }
+  function open() { render(); document.getElementById('achievements').classList.remove('hidden'); }
+  function close() { document.getElementById('achievements').classList.add('hidden'); }
+  function init() { document.getElementById('achievements-close').addEventListener('click', close); }
+  return { init, open, close, unlock };
+})();

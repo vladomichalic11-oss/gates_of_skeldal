@@ -291,6 +291,7 @@ function loadRuntime() {
       onRightClickUsed: () => Controls.rightClickUsed(),
       onCtrlClickUsed: () => Controls.ctrlClickUsed(),
       onFramePresented: () => HDFilter.onFrame(),
+      onAchievement: (id) => Achievements.unlock(id),
     };
     const s = document.createElement('script');
     s.src = 'skeldal.js?v=' + encodeURIComponent(BUILD);
@@ -490,6 +491,7 @@ function setupControls() {
   Gestures.init();
   Options.init();
   Bestiary.init();
+  Achievements.init();
 
   const input = $('kbd-input');
   const stop = (ev) => ev.stopPropagation();

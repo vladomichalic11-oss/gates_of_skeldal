@@ -2749,6 +2749,22 @@ static void bestiary_record(int i, TMOB *p) {
   b[k].kills++;
   if (i >= 0 && i < MAX_MOBS && mob_elite[i]) b[k].elites++;
   temp_storage_store(BESTIARY_KEY, b, n * (int32_t)sizeof(BESTIARY_ENTRY));
+  // achievements of the web version
+  {
+      uint32_t total = 0, elites = 0;
+      int j;
+      for (j = 0; j < n; j++) { total += b[j].kills; elites += b[j].elites; }
+      if (i >= 0 && i < MAX_MOBS && mob_elite[i]) {
+          ach_event_custom("ACH_ELITE_FIRST");
+          if (elites >= 10) ach_event_custom("ACH_ELITE_10");
+      }
+      if (i >= 0 && i < MAX_MOBS && mob_respawns[i] + 1 >= 5) ach_event_custom("ACH_LV5");
+      if (total >= 100) ach_event_custom("ACH_KILLS_100");
+      if (total >= 500) ach_event_custom("ACH_KILLS_500");
+      if (b[k].kills >= 25) ach_event_custom("ACH_BEST_25");
+      if (b[k].kills >= 100) ach_event_custom("ACH_BEST_100");
+      if (b[k].kills >= 250) ach_event_custom("ACH_BEST_250");
+  }
   bestiary_build_json();
 }
 

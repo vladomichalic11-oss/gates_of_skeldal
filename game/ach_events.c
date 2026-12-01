@@ -64,3 +64,7 @@ void ach_event_dialog_paragraph(int pgf) {
 void ach_event_full_party() {
     UNLOCK_ACH(ACH_ALL_PARTY);
 }
+
+void ach_event_custom(const char *id) {
+    if (achievements_enabled) set_achievement(id);
+}

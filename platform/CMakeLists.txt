@@ -14,7 +14,9 @@ target_sources(skeldal_platform PRIVATE
 )
 
 # exactly one achievements backend (selected in the top-level CMakeLists.txt)
-if(ACHIEVEMENTS_BACKEND_RESOLVED STREQUAL "steam")
+if(EMSCRIPTEN)
+    target_sources(skeldal_platform PRIVATE web/achievements_web.cpp)
+elseif(ACHIEVEMENTS_BACKEND_RESOLVED STREQUAL "steam")
     target_sources(skeldal_platform PRIVATE achievements_steam.cpp)
 elseif(ACHIEVEMENTS_BACKEND_RESOLVED STREQUAL "galaxy")
     target_sources(skeldal_platform PRIVATE achievements_galaxy.cpp)

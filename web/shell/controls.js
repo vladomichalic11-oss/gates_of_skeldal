@@ -35,6 +35,7 @@ const CONTROLS = {
   display: { label: 'Obraz', sub: '', special: 'display', group: 'Hra', name: 'Režim obrazu' },
   options: { label: '⚙', sub: 'možnosti', special: 'options', group: 'Hra', name: 'Možnosti (obťažnosť, hlad)' },
   bestiary:{ label: 'Bestiár', special: 'bestiary', group: 'Hra', name: 'Bestiár – zabité príšery a bonusy' },
+  achieve: { label: 'Úspechy', special: 'achieve', group: 'Hra', name: 'Úspechy' },
   // battle
   attack:  { label: 'Útok', key: 65, group: 'Boj', name: 'Útok (F8)', battle: true },
   magic:   { label: 'Mágia', key: 64, group: 'Boj', name: 'Mágia (F7)', battle: true },
@@ -60,7 +61,7 @@ const DEFAULT_LAYOUTS = {
       'rclick', 'action', 'inv', 'map', 'esc',
       'enter', 'save', 'load', 'kbd', 'display',
       'join', 'split', 'qsave', 'bestiary', 'options',
-      _, _, _, _, _,
+      'achieve', _, _, _, _,
       _, 'turnL', 'fwd', 'turnR', _,
       _, 'left', 'back', 'right', _,
     ],
@@ -85,7 +86,7 @@ const DEFAULT_LAYOUTS = {
       _, _, _,
       'turnL', 'fwd', 'turnR',
       'left', 'back', 'right',
-      'bestiary', _, 'options',
+      'bestiary', 'achieve', 'options',
       'kbd', 'qsave', 'display',
     ],
     battle: [
@@ -258,6 +259,7 @@ const Controls = {
       }
       if (c.special === 'options') { Options.open(); return; }
       if (c.special === 'bestiary') { Bestiary.open(); return; }
+      if (c.special === 'achieve') { Achievements.open(); return; }
       if (c.special === 'display') {
         cycleDisplayMode();
         const small = el.querySelector('small');

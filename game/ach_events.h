@@ -13,5 +13,7 @@ void ach_event_dialog_paragraph(int pgf);
 void ach_event_full_party();
 
 void enable_achievements(char enable);
+/// achievements added in the web version (see web/shell/extras.js)
+void ach_event_custom(const char *id);
 
 #endif

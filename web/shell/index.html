@@ -163,6 +163,12 @@
   .best-bar > div { height: 100%; background: var(--gold); }
   .best-info { font-size: 12px; opacity: .75; }
   .best-empty { padding: 20px 0; opacity: .7; text-align: center; }
+  .ach-count { font-size: 13px; opacity: .75; margin: 4px 0 8px; }
+  .ach-row { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid #2a2418; opacity: .55; }
+  .ach-row.done { opacity: 1; }
+  .ach-row.done b { color: var(--gold); }
+  .ach-icon { font-size: 24px; width: 30px; text-align: center; }
+  .ach-desc { font-size: 12px; opacity: .8; margin-top: 2px; }
   #toast {
     position: fixed; left: 50%; top: calc(var(--st) + 64px); transform: translateX(-50%); z-index: 5;
     background: rgba(20,16,10,.92); border: 1px solid var(--line); color: var(--txt);
@@ -194,6 +200,10 @@
 <div id="bestiary" class="sheet hidden">
   <div class="picker-head"><b>Bestiár</b><div class="ebtn" id="bestiary-close">Zavrieť</div></div>
   <div class="sheet-body" id="bestiary-list"></div>
+</div>
+<div id="achievements" class="sheet hidden">
+  <div class="picker-head"><b>Úspechy</b><div class="ebtn" id="achievements-close">Zavrieť</div></div>
+  <div class="sheet-body" id="achievements-list"></div>
 </div>
 <div id="statbar" class="hidden">
   <div class="st-title">Body na rozdelenie: <b id="st-points">0</b></div>
