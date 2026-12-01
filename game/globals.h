@@ -1560,6 +1560,8 @@ void check_all_mobs(void);
 void build_all_players(void);
 void init_mobs(void);
 void refresh_mob_map(void);
+void respawn_mobs_on_enter(int party_sector);
+extern char mob_respawn_on_enter;
 char akce_moba_zac(TMOB *m);
 void mob_animuj(void); //animuje prave bojovou akci potvor na sektoru
 void sleep_enemy(char regen);

@@ -1441,6 +1441,7 @@ static void game_big_circle(char enforced)
     leave_current_map();
     strcopy_n(s,loadlevel.name,sizeof(s));
     if (s[0]!=0) {
+      mob_respawn_on_enter=1;   // travelling to a map: some monsters may be back
       err=load_map(s);
     }
     memset(GlobEventList,0,sizeof(GlobEventList));

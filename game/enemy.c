@@ -17,6 +17,9 @@
 
 #include "ach_events.h"
 
+static void respawn_snapshot(void);
+static void respawn_mobs_tick(void);
+
 #define MOB_ZNAKY "FLBLCH"
 #define MOB_START 1
 
@@ -420,6 +423,7 @@ void load_enemies(short *data,int size,int *grptr,const TMOB *template,int32_t t
      data+=2;
      }
   for(;i<MAX_MOBS;i++) mobs[i].vlajky&=~MOB_LIVE;
+  respawn_snapshot();
   }
 
 int mob_pocet_vychodu(int sector,int dir)
@@ -1755,6 +1759,7 @@ void calc_mobs()
   int i;
 
   neco_v_pohybu=0;
+  respawn_mobs_tick();
   for(i=0;i<MAX_MOBS;i++) if (mobs[i].vlajky & MOB_LIVE) mobs_live(i);
   if (folow_mode)
      {
@@ -2370,4 +2375,127 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
     } else {
         mobs[i].cislo_vzoru=(h+1)-monster_block;
     }
+}
+
+/* ------------------------------------------------------------------------
+ * Monster respawn (added for the web/mobile version)
+ *
+ * When the party comes back to an already visited map, some of the killed
+ * monsters are back at their home positions. While staying on the map a
+ * monster comes back only very rarely and never in sight of the party.
+ *
+ * Never respawned: monsters with a dialog (NPCs), monsters with a special
+ * procedure (scripted / story monsters), bosses (much more experience than
+ * usual on the map) and mobile/passable creatures. Respawned monsters carry
+ * no items so unique items can't be duplicated.
+ * ------------------------------------------------------------------------ */
+
+#define RESPAWN_ON_ENTER_PERCENT   25     // chance for each dead monster when returning to a map
+#define RESPAWN_STAY_INTERVAL_MS   60000  // how often the rare respawn is tried while on the map
+#define RESPAWN_STAY_PERCENT       5      // chance per interval (~1 monster per 20 minutes)
+#define RESPAWN_MIN_DIST_ENTER     3      // min distance from the party when returning to the map
+#define RESPAWN_MIN_DIST_STAY      7      // min distance from the party while on the map
+#define RESPAWN_BOSS_FACTOR        3      // experience > factor * median -> boss, never respawned
+
+static TMOB mob_orig[MAX_MOBS];          // monsters as defined by the map
+static char mob_orig_valid[MAX_MOBS];
+static uint32_t respawn_next_check = 0;
+char mob_respawn_on_enter = 0;           // set when the party travels to another map
+
+static void respawn_snapshot(void) {
+  int i;
+  for (i = 0; i < MAX_MOBS; i++) {
+      mob_orig_valid[i] = (mobs[i].vlajky & MOB_LIVE) != 0;
+      if (mob_orig_valid[i]) mob_orig[i] = mobs[i];
+  }
+  respawn_next_check = get_game_tick_count() + RESPAWN_STAY_INTERVAL_MS;
+}
+
+static int32_t respawn_boss_limit(void) {
+  int32_t exps[MAX_MOBS];
+  int cnt = 0, i, j;
+  for (i = 0; i < MAX_MOBS; i++) if (mob_orig_valid[i]) exps[cnt++] = mob_orig[i].experience;
+  if (cnt < 3) return 0x7fffffff;
+  for (i = 1; i < cnt; i++) {          // insertion sort, small arrays
+      int32_t v = exps[i];
+      for (j = i; j > 0 && exps[j-1] > v; j--) exps[j] = exps[j-1];
+      exps[j] = v;
+  }
+  if (exps[cnt/2] <= 0) return 0x7fffffff;
+  return exps[cnt/2] * RESPAWN_BOSS_FACTOR;
+}
+
+static int respawn_eligible(int i, int32_t boss_limit) {
+  const TMOB *m = mob_orig + i;
+  if (!mob_orig_valid[i]) return 0;
+  if (mobs[i].vlajky & MOB_LIVE) return 0;
+  if (m->dialog >= 0) return 0;
+  if (m->specproc) return 0;
+  if (m->vlajky & (MOB_MOBILE | MOB_PASSABLE)) return 0;
+  if (m->experience > boss_limit) return 0;
+  if (m->home_pos <= 0 || m->home_pos >= mapsize) return 0;
+  if (!map_sectors[m->home_pos].sector_type) return 0;
+  return 1;
+}
+
+static int sector_distance(int a, int b) {
+  if (a <= 0 || b <= 0 || a >= mapsize || b >= mapsize) return 9999;
+  if (map_coord[a].layer != map_coord[b].layer) return 9999;
+  return abs(map_coord[a].x - map_coord[b].x) + abs(map_coord[a].y - map_coord[b].y);
+}
+
+static int far_from_party(int sect, int party_sector, int min_dist) {
+  int i;
+  if (map_coord[sect].flags & MC_DPLAYER) return 0;
+  if (sector_distance(sect, party_sector) < min_dist) return 0;
+  for (i = 0; i < POCET_POSTAV; i++)
+      if (postavy[i].used && postavy[i].sektor > 0 &&
+          sector_distance(sect, postavy[i].sektor) < min_dist) return 0;
+  return 1;
+}
+
+static void respawn_mob(int i) {
+  free_path(i);
+  mobs[i] = mob_orig[i];
+  memset(mobs[i].inv, 0, sizeof(mobs[i].inv));
+  mobs[i].vlajky &= ~MOB_IN_BATTLE;
+  mobs[i].vlajky |= MOB_LIVE;
+  mobs[i].vlajky2 = 0;
+  SEND_LOG("(RESPAWN) Monster #%d (%s) respawned at %d", i, mobs[i].name, mobs[i].sector);
+}
+
+void respawn_mobs_on_enter(int party_sector) {
+  int i, cnt = 0;
+  int32_t boss_limit = respawn_boss_limit();
+  for (i = 0; i < MAX_MOBS; i++) {
+      if (!respawn_eligible(i, boss_limit)) continue;
+      if (rnd(100) >= RESPAWN_ON_ENTER_PERCENT) continue;
+      if (!far_from_party(mob_orig[i].home_pos, party_sector, RESPAWN_MIN_DIST_ENTER)) continue;
+      respawn_mob(i);
+      cnt++;
+  }
+  if (cnt) refresh_mob_map();
+  respawn_next_check = get_game_tick_count() + RESPAWN_STAY_INTERVAL_MS;
+}
+
+static void respawn_mobs_tick(void) {
+  uint32_t now = get_game_tick_count();
+  int cand[MAX_MOBS];
+  int cnt = 0, i;
+  int32_t boss_limit;
+
+  if (now < respawn_next_check) return;
+  respawn_next_check = now + RESPAWN_STAY_INTERVAL_MS;
+  if (battle) return;
+  if (rnd(100) >= RESPAWN_STAY_PERCENT) return;
+  boss_limit = respawn_boss_limit();
+  for (i = 0; i < MAX_MOBS; i++) {
+      if (!respawn_eligible(i, boss_limit)) continue;
+      if (mob_map[mob_orig[i].home_pos]) continue;    // home is occupied
+      if (!far_from_party(mob_orig[i].home_pos, viewsector, RESPAWN_MIN_DIST_STAY)) continue;
+      cand[cnt++] = i;
+  }
+  if (!cnt) return;
+  respawn_mob(cand[rnd(cnt)]);
+  refresh_mob_map();
 }

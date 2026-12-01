@@ -415,11 +415,17 @@ int load_map(const char *filename)
   init_tracks();
   change_music(get_next_music_from_playlist());
   for(r=0;r<mapsize*4;r++) flag_map[r]=(char)map_sides[r].flags;
-  if (!doNotLoadMapState && load_map_state()==-2)
+  if (!doNotLoadMapState)
      {
-     display_error("Bug in temp file. Please purge some status blocks in last load savegame file.");
-     exit(0);
+     int st = load_map_state();
+     if (st==-2)
+        {
+        display_error("Bug in temp file. Please purge some status blocks in last load savegame file.");
+        exit(0);
+        }
+     if (st==0 && mob_respawn_on_enter) respawn_mobs_on_enter(loadlevel.start_pos);
      }
+  mob_respawn_on_enter=0;
   doNotLoadMapState=0;
   current_map_hash = fnv1a_hash(filename);
   const char * hash_str = map_hash_to_string(current_map_hash);
