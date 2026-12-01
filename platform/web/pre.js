@@ -5,7 +5,7 @@ if (typeof ENVIRONMENT_IS_PTHREAD !== 'undefined' && ENVIRONMENT_IS_PTHREAD) {
   self.addEventListener('error', function (e) {
     var text = String((e.error && e.error.stack) || e.message || e);
     try {
-      postMessage({ cmd: 'callHandler', handler: 'onWorkerCrash', args: [text] });
+      new BroadcastChannel('skeldal-crash').postMessage(text);
     } catch (x) { /* ignore */ }
   });
 }

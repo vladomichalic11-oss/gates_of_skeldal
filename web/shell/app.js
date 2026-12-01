@@ -462,6 +462,10 @@ function setupControls() {
 
 // ---------------------------------------------------------------- start
 
+try {
+  new BroadcastChannel('skeldal-crash').onmessage = (ev) => showError('Hra spadla:\n' + ev.data);
+} catch (e) { /* ignore */ }
+
 window.addEventListener('error', (e) => {
   if (!gameStarted) return;
   setTimeout(() => {   // a more detailed report from the worker may follow
