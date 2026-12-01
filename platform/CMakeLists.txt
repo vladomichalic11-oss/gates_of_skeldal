@@ -44,6 +44,7 @@ if(EMSCRIPTEN)
     add_executable(skeldal web/app_start.cpp)
     set_target_properties(skeldal PROPERTIES SUFFIX ".js")
     target_compile_definitions(skeldal PRIVATE PLATFORM_WEB)
+    set_property(TARGET skeldal PROPERTY CXX_STANDARD 20)
     target_link_libraries(skeldal ${all_libs})
     target_link_options(skeldal PRIVATE
         -sUSE_SDL=2

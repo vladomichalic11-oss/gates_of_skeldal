@@ -4,6 +4,7 @@
 #include <string_view>
 #include <atomic>
 #include <cstdint>
+#include <stop_token>
 #include <optional>
 #include <SDL.h>
 #include <thread>
