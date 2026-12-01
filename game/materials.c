@@ -18,6 +18,7 @@
 #include "globals.h"
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 typedef struct {
     const char *monster;   // prefix of the monster name ("Ohniv*" = special rule)
@@ -104,7 +105,12 @@ void materials_register_pictures(int *hl) {
 }
 
 static void material_fill(TITEM *t, int k) {
-    strcopy_n(t->jmeno, materials[k].name, sizeof(t->jmeno));
+    if (t->rezerva[9] > 1) {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%s (%d)", materials[k].name, t->rezerva[9]);
+        strcopy_n(t->jmeno, buf, sizeof(t->jmeno));
+    } else
+        strcopy_n(t->jmeno, materials[k].name, sizeof(t->jmeno));
     strcopy_n(t->popis, materials[k].desc, sizeof(t->popis));
     t->ikona = (unsigned short)(material_icon_base + k);
     t->vzhled = (unsigned short)(material_pic_handle + k - face_arr[0]);
@@ -138,6 +144,7 @@ short material_create(int k) {
     t.cena = (unsigned short)materials[k].price;
     t.cena_high = 0;
     t.flags = 0;
+    t.rezerva[9] = 1;
     material_fill(&t, k);
     return create_unique_item(&t);
 }
@@ -203,4 +210,69 @@ const char *web_materials_debug(void) {
     if (out[n - 1] == ',') n--;
     snprintf(out + n, sizeof(out) - n, "]}");
     return out;
+}
+
+/* ------------------------------------------------------------------------
+ * Stacks: a material item carries a count (TITEM.rezerva[9], 0 = 1).
+ * Name, price and weight of the item follow the count.
+ * ------------------------------------------------------------------------ */
+
+#define MATERIAL_COUNT_FIELD 9
+#define MATERIAL_STACK_MAX 999
+
+int material_count(int item) {
+    int c;
+    if (material_of_item(item) < 0) return 0;
+    c = glob_items[item - 1].rezerva[MATERIAL_COUNT_FIELD];
+    return c < 1 ? 1 : c;
+}
+
+static void material_set_count(int item, int count) {
+    TITEM *t = glob_items + item - 1;
+    int k = t->rezerva[11];
+    int32_t price = (int32_t)materials[k].price * count;
+    t->rezerva[MATERIAL_COUNT_FIELD] = (short)count;
+    if (count > 1) {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%s (%d)", materials[k].name, count);
+        strcopy_n(t->jmeno, buf, sizeof(t->jmeno));
+    } else {
+        strcopy_n(t->jmeno, materials[k].name, sizeof(t->jmeno));
+    }
+    t->cena = (unsigned short)(price & 0xFFFF);
+    t->cena_high = (unsigned short)(price >> 16);
+    t->hmotnost = (short)(count < 32000 ? count : 32000);
+}
+
+// tries to add the material item to a stack of the same material in the
+// inventory; on success the item disappears (its slot in the item list is freed)
+int material_merge_into_inv(short *inv, int inv_size, short item) {
+    int k = material_of_item(item), i;
+    if (k < 0) return 0;
+    for (i = 0; i < inv_size; i++) {
+        int c, add;
+        if (!inv[i] || inv[i] == item || material_of_item(inv[i]) != k) continue;
+        c = material_count(inv[i]);
+        add = material_count(item);
+        if (c + add > MATERIAL_STACK_MAX) continue;
+        material_set_count(inv[i], c + add);
+        glob_items[item - 1].flags |= ITF_FREE;
+        glob_items[item - 1].rezerva[10] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+// merges all materials of a null-terminated item list into the inventory,
+// the merged items are removed from the list; returns how many remain
+int material_merge_list(short *inv, int inv_size, short *list) {
+    int r = 0, w = 0;
+    if (list == NULL) return 0;
+    for (r = 0; list[r]; r++) {
+        short it = (short)abs(list[r]);
+        if (material_merge_into_inv(inv, inv_size, it)) continue;
+        list[w++] = list[r];
+    }
+    list[w] = 0;
+    return w;
 }

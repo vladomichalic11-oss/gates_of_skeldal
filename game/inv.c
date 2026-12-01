@@ -778,6 +778,7 @@ char put_item_to_inv(THUMAN *p,short *picked_items)
            return 1;
            }
         }
+  material_merge_list(p->inv,p->inv_size,picked_items);   // web: material stacks
   for(i=0;picked_items[i];i++);
   while (i)
      {
@@ -1190,6 +1191,14 @@ void display_items_in_inv(THUMAN *h)
 
         ikn=glob_items[it-1].ikona;
         put_picture(xr,yr,ico_extract(ikn));
+        if (material_count(it)>1)   // web: size of a material stack
+           {
+           char cnt[8];
+           sprintf(cnt,"%d",material_count(it));
+           set_font(H_FBOLD,RGB555(31,31,31));
+           set_aligned_position(xr+44,yr+54,2,2,cnt);
+           outtext(cnt);
+           }
         }
      xr+=INV_XS;
      x++;if (x>=6)
@@ -1963,6 +1972,15 @@ static char bag_action(int xr, int yr) {
   short p,*pk;
   if (id>=human_selected->inv_size) return 0;
     pk=picked_item;
+   if (pk!=NULL && material_merge_list(human_selected->inv,human_selected->inv_size,picked_item)==0)
+     {   // web: all picked materials went to stacks in the backpack
+     free(picked_item);
+     picked_item=NULL;
+     pick_set_cursor();
+     play_sample_at_channel(H_SND_PUTINV,0,100);
+     inv_redraw();
+     return 1;
+     }
    if (pk!=NULL)
      {
      if (picked_item[1]!=0 && vejdou_se(count_items_total(picked_item))) return 0;
