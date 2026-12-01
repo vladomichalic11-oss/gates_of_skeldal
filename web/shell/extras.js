@@ -483,7 +483,9 @@ const Quests = (() => {
     const [back, dead, close, never] = [1, 2, 3, 4].map((i) => dv.getInt32(p + 4 * i, true));
     const pl = (n, a, b, c) => n === 1 ? a : n < 5 ? b : c;
     if (back) toast(`⚔️ Na mapu sa ${pl(back, 'vrátila', 'vrátili', 'vrátilo')} ${back} ${pl(back, 'príšera', 'príšery', 'príšer')}`, 3500);
-    else if (dead) toast(`Tentoraz sa žiadna príšera nevrátila (mŕtvych ${dead}${close ? `, z toho ${close} pri vchode` : ''})`, 3500);
+    else if (dead) toast(`Z ${dead} ${pl(dead, 'zabitej príšery', 'zabitých príšer', 'zabitých príšer')} sa tentoraz žiadna nevrátila` +
+      (close ? ` (${close} pri vchode čaká na ďalší návrat)` : '') +
+      (never ? ` · ${never} sa nevracia nikdy (bossovia, postavy)` : ''), 4500);
     else if (never) toast('Príšery z tejto mapy sa nevracajú (strážcovia, bossovia, postavy)', 3500);
   }
 

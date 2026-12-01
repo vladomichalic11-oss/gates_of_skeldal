@@ -2537,7 +2537,8 @@ static int respawn_eligible(int i, int32_t boss_limit) {
   if (!mob_orig_valid[i]) return 0;
   if (mobs[i].vlajky & MOB_LIVE) return 0;
   if (m->dialog >= 0) return 0;
-  if (m->specproc) return 0;
+  // specproc is only a behaviour (opens doors, shouts, shoots, casts...),
+  // such monsters may return too
   if (m->vlajky & (MOB_MOBILE | MOB_PASSABLE)) return 0;
   if (m->experience > boss_limit) return 0;
   if (m->home_pos <= 0 || m->home_pos >= mapsize) return 0;
