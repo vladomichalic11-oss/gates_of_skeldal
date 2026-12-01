@@ -158,6 +158,7 @@ void load_items()
   f=NULL;i=0;
   ikon_libs=hl_ptr;
   free(glob_items);
+  materials_install_icons();
     do {
         char name[200];
         sprintf(name, IT_LIB_NAME, i++);
@@ -258,6 +259,7 @@ void load_items()
              stringtable_free(str_table);
          }
      }
+  materials_register_pictures(&hl_ptr);
   }
 
 void init_items()

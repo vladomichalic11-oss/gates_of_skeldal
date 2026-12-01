@@ -17,6 +17,7 @@ add_custom_command(
     DEPENDS ${CMAKE_BINARY_DIR}/default_font.base64 ${CMAKE_CURRENT_LIST_DIR}/default_font_to_cpp.cmake ${CMAKE_CURRENT_LIST_DIR}/default_font.in.cpp
     )
 SET(files automap.c
+materials.c
 clk_map.c
 dialogy.c
 dump.cpp

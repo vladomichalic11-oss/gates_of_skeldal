@@ -1014,6 +1014,14 @@ void destroy_items(short *items);  //nici predmety v mysi
 void do_items_specs(void); //vola specialni akci predmetu v mysi
 short duplic_item(short item); //duplikuje vec a vraci id cislo klonu
 int advance_vls(int id);
+// materials of the web version (materials.c)
+void materials_install_icons(void);
+void materials_register_pictures(int *hl);
+void materials_fixup_items(void);
+short material_create(int k);
+int material_of_item(int item);
+int material_for_monster(const char *name);
+short material_roll_drop(const char *name, int elite);
 short create_unique_item(const TITEM *it);//vytvari jedinecnou vec pro hru (jako duplikat niceho :-))
 int calculate_weight(THUMAN *p);
 int weigth_defect(THUMAN *p);

@@ -702,6 +702,7 @@ int load_basic_info()
   if (s.items_added)
      res|=(temp_storage_read(glob_items+it_count_orgn,sizeof(TITEM)*s.items_added,f)!=(unsigned)s.items_added*sizeof(TITEM));
   item_count=it_count_orgn+s.items_added;
+  materials_fixup_items();
   res|=load_spells(f);
   for(i=0,h=postavy;i<POCET_POSTAV;h++,i++) if (h->demon_save!=NULL) free(h->demon_save);
   if (!res) res|=(temp_storage_read(postavy,1*sizeof(postavy),f)!=sizeof(postavy));

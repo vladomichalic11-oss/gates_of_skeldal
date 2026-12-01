@@ -1385,6 +1385,8 @@ static int drop_inventory(TMOB *p)
   }
 
 
+static uint8_t mob_elite[MAX_MOBS];      // defined with the respawn code below
+
 void mob_check_death(int num,TMOB *p)
   {
   int sect;
@@ -1399,6 +1401,11 @@ void mob_check_death(int num,TMOB *p)
   sect=p->sector;
   p->vlajky&=~MOB_IN_BATTLE & ~MOB_LIVE;
   free_path(num);
+  {   // web: materials for the blacksmith
+      short mat[2] = {0, 0};
+      mat[0] = material_roll_drop(p->name, num >= 0 && num < MAX_MOBS && mob_elite[num]);
+      if (mat[0]) push_item(sect, select_drop_inventory_place(p), mat);
+  }
   drop_inventory(p);
   if (mob_map[sect]==num+MOB_START) mob_map[sect]=p->next;
   else

@@ -43,7 +43,7 @@ if(EMSCRIPTEN)
         web/save_folder.cpp
         linux/map_file.cpp
     )
-    add_executable(skeldal web/app_start.cpp)
+    add_executable(skeldal web/app_start.cpp web/web_files.cpp)
     set_target_properties(skeldal PROPERTIES SUFFIX ".js")
     target_compile_definitions(skeldal PRIVATE PLATFORM_WEB)
     set_property(TARGET skeldal PROPERTY CXX_STANDARD 20)
@@ -54,6 +54,8 @@ if(EMSCRIPTEN)
         -fexceptions
         --profiling-funcs
         --pre-js ${CMAKE_CURRENT_LIST_DIR}/web/pre.js
+        --embed-file ${CMAKE_SOURCE_DIR}/assets/materials@/webassets/materials
+        --exclude-file *.png
         -sPTHREAD_POOL_SIZE=16
         -sDEFAULT_PTHREAD_STACK_SIZE=4MB
         -sSTACK_SIZE=4MB
