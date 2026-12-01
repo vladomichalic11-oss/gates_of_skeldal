@@ -205,8 +205,12 @@ const char *web_materials_debug(void) {
     for (i = it_count_orgn; i < item_count && n < (int)sizeof(out) - 80; i++) {
         const TITEM *t = glob_items + i;
         if (t->rezerva[10] != MATERIAL_MAGIC) continue;
-        n += snprintf(out + n, sizeof(out) - n, "[%d,%d,%d,%d],", i + 1, t->rezerva[11], t->ikona, t->vzhled);
+        n += snprintf(out + n, sizeof(out) - n, "[%d,%d,%d,%d,%d],", i + 1, t->rezerva[11], t->ikona, t->vzhled, t->rezerva[9]);
     }
+    if (out[n - 1] == ',') n--;
+    n += snprintf(out + n, sizeof(out) - n, "],\"inv0\":[");
+    for (i = 0; i < MAX_INV && n < (int)sizeof(out) - 20; i++)
+        n += snprintf(out + n, sizeof(out) - n, "%d,", postavy[0].inv[i]);
     if (out[n - 1] == ',') n--;
     snprintf(out + n, sizeof(out) - n, "]}");
     return out;
