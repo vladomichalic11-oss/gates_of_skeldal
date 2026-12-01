@@ -423,7 +423,6 @@ int load_map(const char *filename)
         display_error("Bug in temp file. Please purge some status blocks in last load savegame file.");
         exit(0);
         }
-     respawn_after_map_state(st);
      if (st==0 && mob_respawn_on_enter) respawn_mobs_on_enter(loadlevel.start_pos);
      }
   mob_respawn_on_enter=0;

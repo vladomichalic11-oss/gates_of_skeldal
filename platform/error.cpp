@@ -15,38 +15,6 @@
 
 
 static std::uint32_t gtick = get_game_tick_count();
-
-#ifdef __EMSCRIPTEN__
-// web: the last lines of the log stay in memory (no console spam), the page
-// reads them when the game freezes or the player asks for diagnostics
-#include <atomic>
-#include <cstring>
-static constexpr int WEB_LOG_LINES = 80;
-static char web_log_ring[WEB_LOG_LINES][200];
-static std::atomic<unsigned> web_log_pos{0};
-static char web_log_out[WEB_LOG_LINES * 200 + 1];
-
-static void web_log_store(const char *line) {
-    unsigned p = web_log_pos.fetch_add(1) % WEB_LOG_LINES;
-    std::strncpy(web_log_ring[p], line, sizeof(web_log_ring[p]) - 1);
-    web_log_ring[p][sizeof(web_log_ring[p]) - 1] = 0;
-}
-
-extern "C" const char *web_log_dump(void) {
-    unsigned end = web_log_pos.load();
-    unsigned start = end > WEB_LOG_LINES ? end - WEB_LOG_LINES : 0;
-    std::size_t pos = 0;
-    for (unsigned i = start; i < end; i++) {
-        const char *l = web_log_ring[i % WEB_LOG_LINES];
-        std::size_t n = std::strlen(l);
-        if (pos + n >= sizeof(web_log_out)) break;
-        std::memcpy(web_log_out + pos, l, n);
-        pos += n;
-    }
-    web_log_out[pos] = 0;
-    return web_log_out;
-}
-#endif
 void send_log_impl(const char *format, ...) {
     va_list args;
     int task = q_current_task();
@@ -62,8 +30,6 @@ void send_log_impl(const char *format, ...) {
 
     #ifdef _WIN32
         OutputDebugStringA(buff);
-    #elif defined(__EMSCRIPTEN__)
-        web_log_store(buff);
     #else
         std::cerr <<  buff;
     #endif

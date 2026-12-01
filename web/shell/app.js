@@ -511,7 +511,6 @@ function setupControls() {
   Bestiary.init();
   Achievements.init();
   Quests.init();
-  Diag.init();
 
   const input = $('kbd-input');
   const stop = (ev) => ev.stopPropagation();

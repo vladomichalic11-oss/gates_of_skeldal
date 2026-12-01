@@ -118,8 +118,6 @@ if (EMSCRIPTEN)
                         -Wno-extern-c-compat -funsigned-char
                         -sUSE_SDL=2 -pthread -fexceptions)
     set(STANDARD_LIBRARIES "")
-    # engine log kept in memory, the page shows it when the game freezes
-    add_compile_definitions(LOGFILE)
 elseif (MSVC)
     add_compile_options(/W4 /EHa /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /J)
     set(STANDARD_LIBRARIES "")
