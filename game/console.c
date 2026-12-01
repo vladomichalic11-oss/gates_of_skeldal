@@ -515,7 +515,7 @@ static int process_with_params(const char *cmd, const char *args) {
             char *end;
             unsigned long k = strtoul(args+1, &end, 10);
             short it = (*end == 0) ? material_create((int)k) : 0;
-            if (it) { macro_drop_item(viewsector, viewdir, it); return 1; }
+            if (it) { macro_drop_item(viewsector, viewdir, it - 1); return 1; }
             return 0;
         }
         if (args[0] == 'i') {
