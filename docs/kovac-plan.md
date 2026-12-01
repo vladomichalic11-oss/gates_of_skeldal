@@ -7,6 +7,11 @@ Zistenia z dát: steny = 1 obrázok spredu (500x750, horná časť 500x320 je pr
 + 1 bočný; dvere sú prekryvná animácia (CAREA01A..04A, 500x270). Ikony predmetov
 55x45 px, 256 farieb, knižnice po 18. Šípy už majú počet v user_value (PL_SIP).
 
+## Hotové
+- web-45: materiály a drop (game/materials.c, assets/materials, tools/mkicons.py v ~/tools)
+- web-50: stakovanie v batohu (počet v TITEM.rezerva[9], max 999, meno "X (N)", cena a váha podľa počtu)
+- test: konzola "summon x<k>" (aj z JS: Module.ccall('web_console',...)), Module._web_get_materials_debug()
+
 ## Kroky
 1. Materiály + drop (bez stakovania)
 2. Stakovanie materiálov v batohu (iba materiály, počet v TITEM.rezerva)

@@ -252,7 +252,7 @@ static void material_set_count(int item, int count) {
     }
     t->cena = (unsigned short)(price & 0xFFFF);
     t->cena_high = (unsigned short)(price >> 16);
-    t->hmotnost = (short)(count < 32000 ? count : 32000);
+    t->hmotnost = (short)((count + 4) / 5);      // 5 pieces weigh as one gem
 }
 
 // tries to add the material item to a stack of the same material in the
