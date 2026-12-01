@@ -709,6 +709,24 @@ static void console_copy_to_clipboard() {
     free(text);
 }
 
+// web: console commands sent by the page (game thread runs them)
+static char web_pending_cmd[128];
+static volatile int web_pending_flag = 0;
+
+void web_console_queue(const char *line) {
+    if (web_pending_flag) return;
+    strcopy_n(web_pending_cmd, line, sizeof(web_pending_cmd));
+    web_pending_flag = 1;
+}
+
+void web_console_poll(void) {
+    if (!web_pending_flag) return;
+    PARSED_COMMAND cmd = parse_command(web_pending_cmd);
+    process_command(cmd);
+    free(cmd.cmd_buffer);
+    web_pending_flag = 0;
+}
+
 static void console_keyboard(EVENT_MSG *msg, void **_) {
     if (msg->msg == E_KEYBOARD) {
         int code = va_arg(msg->data, int);

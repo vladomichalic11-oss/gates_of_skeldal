@@ -67,8 +67,8 @@ if(EMSCRIPTEN)
         -sFORCE_FILESYSTEM=1
         -sENVIRONMENT=web,worker
         -lidbfs.js
-        "-sEXPORTED_FUNCTIONS=['_main','_web_set_rclick_mode','_web_get_rclick_mode','_web_push_key','_web_set_canvas_size','_web_set_display_mode','_web_in_battle','_web_set_ctrl_mode','_web_get_stat_points','_web_click_stat','_web_get_gesture_mode','_web_tap','_web_set_options','_web_get_bestiary','_web_get_kills','_web_give_reward','_web_get_party_level','_web_get_respawn_report','_web_get_respawn_names']"
-        "-sEXPORTED_RUNTIME_METHODS=['FS','callMain','UTF8ToString','HEAPU8']"
+        "-sEXPORTED_FUNCTIONS=['_main','_web_set_rclick_mode','_web_get_rclick_mode','_web_push_key','_web_set_canvas_size','_web_set_display_mode','_web_in_battle','_web_set_ctrl_mode','_web_get_stat_points','_web_click_stat','_web_get_gesture_mode','_web_tap','_web_set_options','_web_get_bestiary','_web_get_kills','_web_give_reward','_web_get_party_level','_web_get_respawn_report','_web_get_respawn_names','_web_console']"
+        "-sEXPORTED_RUNTIME_METHODS=['FS','callMain','UTF8ToString','HEAPU8','ccall']"
     )
     message(STATUS "Building for Web (Emscripten)")
 elseif(WIN32)

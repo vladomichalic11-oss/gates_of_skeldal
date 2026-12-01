@@ -27,6 +27,7 @@ static int bestiary_damage_reduction(int i, TMOB *p);
 int mob_is_elite(int i);
 static const void *elite_palette(TMOB *p, const void *base);
 static void respawn_mobs_tick(void);
+void web_console_poll(void);
 static void respawn_legacy_fix(void);
 static char mob_killed_legacy = 0;
 void mob_mark_killed(int i);
@@ -2724,6 +2725,7 @@ static void respawn_mobs_tick(void) {
   int32_t boss_limit;
 
   reward_apply();
+  web_console_poll();
   respawn_legacy_fix();
   if (now < respawn_next_check) return;
   respawn_next_check = now + RESPAWN_STAY_INTERVAL_MS;
