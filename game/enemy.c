@@ -2402,7 +2402,7 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
 #define RESPAWN_MIN_DIST_STAY      7      // min distance from the party while on the map
 #define RESPAWN_BOSS_FACTOR        3      // experience > factor * median -> boss, never respawned
 #define RESPAWN_DROP_PERCENT       50     // chance that a respawned monster carries each of its original items
-#define RESPAWN_LEVEL_BONUS        20     // each respawn: +20 % of the original HP and damage (LV2 120 %, LV3 140 %...)
+#define RESPAWN_LEVEL_BONUS        20     // each respawn: +20 % of the original HP, damage and experience (LV2 120 %, LV3 140 %...)
 
 static TMOB mob_orig[MAX_MOBS];          // monsters as defined by the map
 static char mob_orig_valid[MAX_MOBS];
@@ -2523,6 +2523,13 @@ static void respawn_mob(int i) {
           mobs[i].vlastnosti[stats[k]] = (short)v;
       }
       mobs[i].lives = mobs[i].vlastnosti[VLS_MAXHIT];
+      // and worth more: experience for hits and the kill bonus for the party
+      {
+          int64_t e = (int64_t)mob_orig[i].experience * pct / 100;
+          int32_t b = (int32_t)mob_orig[i].bonus * pct / 100;
+          mobs[i].experience = (int32_t)(e > 2000000000 ? 2000000000 : e);
+          mobs[i].bonus = (unsigned short)(b > 65535 ? 65535 : b);
+      }
   }
   SEND_LOG("(RESPAWN) Monster #%d (%s) respawned at %d", i, mobs[i].name, mobs[i].sector);
 }
