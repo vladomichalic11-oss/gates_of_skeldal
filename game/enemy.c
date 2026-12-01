@@ -27,6 +27,8 @@ static int bestiary_damage_reduction(int i, TMOB *p);
 int mob_is_elite(int i);
 static const void *elite_palette(TMOB *p, const void *base);
 static void respawn_mobs_tick(void);
+static void kill_log_add(const char *name, int elite, int level);
+static void reward_apply(void);
 
 #define MOB_ZNAKY "FLBLCH"
 #define MOB_START 1
@@ -2647,6 +2649,7 @@ static void respawn_mobs_tick(void) {
   int cnt = 0, i;
   int32_t boss_limit;
 
+  reward_apply();
   if (now < respawn_next_check) return;
   respawn_next_check = now + RESPAWN_STAY_INTERVAL_MS;
   if (battle) return;
@@ -2734,6 +2737,93 @@ static const char *mob_base_name(int i, TMOB *p) {
   return p->name;
 }
 
+/* ------------------------------------------------------------------------
+ * Daily hunter challenges of the web version: the page reads the log of
+ * kills (web_kills_json) and grants rewards (web_grant_reward), which are
+ * given to the party here on the game thread.
+ * ------------------------------------------------------------------------ */
+
+#define KILL_LOG_SIZE 64
+typedef struct { char name[32]; int elite; int level; } KILL_LOG;
+static KILL_LOG kill_log[KILL_LOG_SIZE];
+static volatile uint32_t kill_log_seq = 0;
+
+static void kill_log_add(const char *name, int elite, int level) {
+  KILL_LOG *e = &kill_log[kill_log_seq % KILL_LOG_SIZE];
+  strncpy(e->name, name, sizeof(e->name) - 1);
+  e->name[sizeof(e->name) - 1] = 0;
+  kamenik2windows(e->name, (int)strlen(e->name), e->name);
+  e->elite = elite;
+  e->level = level;
+#ifdef __GNUC__
+  __sync_synchronize();
+#endif
+  kill_log_seq = kill_log_seq + 1;
+}
+
+// {"seq":N,"k":[["name",elite,level],...]} - kills with sequence >= from
+const char *web_kills_json(uint32_t from) {
+  static char out[KILL_LOG_SIZE * 80 + 32];
+  uint32_t seq = kill_log_seq, s;
+  size_t pos = 0;
+  if (seq - from > KILL_LOG_SIZE) from = seq - KILL_LOG_SIZE;
+  pos += snprintf(out, sizeof(out), "{\"seq\":%u,\"k\":[", (unsigned)seq);
+  for (s = from; s != seq; s++) {
+      const KILL_LOG *e = &kill_log[s % KILL_LOG_SIZE];
+      char esc[2 * sizeof(e->name)];
+      size_t n = 0, c;
+      for (c = 0; e->name[c] && c < sizeof(e->name); c++) {
+          if (e->name[c] == '"' || e->name[c] == '\\') esc[n++] = '\\';
+          esc[n++] = (unsigned char)e->name[c] < 32 ? ' ' : e->name[c];
+      }
+      esc[n] = 0;
+      pos += snprintf(out + pos, sizeof(out) - pos, "%s[\"%s\",%d,%d]", s != from ? "," : "", esc, e->elite, e->level);
+      if (pos >= sizeof(out) - 100) break;
+  }
+  snprintf(out + pos, sizeof(out) - pos, "]}");
+  return out;
+}
+
+// exp = percent of a level for every character, gold for the party
+static volatile int32_t reward_exp = 0, reward_gold = 0;
+
+void web_grant_reward(int32_t exp, int32_t gold) {
+  reward_exp += exp;
+  reward_gold += gold;
+}
+
+// highest level in the party (0 = no game running)
+int web_party_level(void) {
+  int i, lv = 0;
+  for (i = 0; i < POCET_POSTAV; i++)
+      if (postavy[i].used && postavy[i].level > lv) lv = postavy[i].level;
+  return lv;
+}
+
+static void reward_apply(void) {
+  int32_t exp = reward_exp, gold = reward_gold;
+  int i, alive = 0;
+  if (!exp && !gold) return;
+  if (battle) return;
+  for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].lives) alive++;
+  if (!alive) return;
+  reward_exp -= exp;
+  reward_gold -= gold;
+  money += gold;
+  // experience: percent of what the character needs for its next level
+  if (exp)
+      for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].lives && !isdemon(postavy + i)) {
+          int lv = postavy[i].level < 1 ? 1 : postavy[i].level > 39 ? 39 : postavy[i].level;
+          int64_t span = (int64_t)level_map[lv - 1] - (lv >= 2 ? level_map[lv - 2] : 0);
+          int64_t add = span * exp / 100;
+          if (add < 1) add = 1;
+          if (add > 100000000) add = 100000000;
+          postavy[i].exp += (int32_t)add;
+          check_player_new_level(postavy + i);
+      }
+  SEND_LOG("(GAME) Daily challenge reward: %d %% of a level, %d gold", (int)exp, (int)gold);
+}
+
 static void bestiary_record(int i, TMOB *p) {
   BESTIARY_ENTRY b[BESTIARY_MAX];
   int n = bestiary_load(b), k;
@@ -2748,6 +2838,8 @@ static void bestiary_record(int i, TMOB *p) {
   }
   b[k].kills++;
   if (i >= 0 && i < MAX_MOBS && mob_elite[i]) b[k].elites++;
+  kill_log_add(name, i >= 0 && i < MAX_MOBS && mob_elite[i],
+               i >= 0 && i < MAX_MOBS ? mob_respawn_level(i) : 1);
   temp_storage_store(BESTIARY_KEY, b, n * (int32_t)sizeof(BESTIARY_ENTRY));
   // achievements of the web version
   {

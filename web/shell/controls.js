@@ -36,6 +36,7 @@ const CONTROLS = {
   options: { label: '⚙', sub: 'možnosti', special: 'options', group: 'Hra', name: 'Možnosti (obťažnosť, hlad)' },
   bestiary:{ label: 'Bestiár', special: 'bestiary', group: 'Hra', name: 'Bestiár – zabité príšery a bonusy' },
   achieve: { label: 'Úspechy', special: 'achieve', group: 'Hra', name: 'Úspechy' },
+  quests:  { label: 'Výzvy', sub: 'denné', special: 'quests', group: 'Hra', name: 'Denné lovecké výzvy' },
   // battle
   attack:  { label: 'Útok', key: 65, group: 'Boj', name: 'Útok (F8)', battle: true },
   magic:   { label: 'Mágia', key: 64, group: 'Boj', name: 'Mágia (F7)', battle: true },
@@ -61,7 +62,7 @@ const DEFAULT_LAYOUTS = {
       'rclick', 'action', 'inv', 'map', 'esc',
       'enter', 'save', 'load', 'kbd', 'display',
       'join', 'split', 'qsave', 'bestiary', 'options',
-      'achieve', _, _, _, _,
+      'achieve', 'quests', _, _, _,
       _, 'turnL', 'fwd', 'turnR', _,
       _, 'left', 'back', 'right', _,
     ],
@@ -83,7 +84,7 @@ const DEFAULT_LAYOUTS = {
       'esc', 'enter',
       'save', 'load',
       // right 3x5 (movement)
-      _, _, _,
+      'quests', _, _,
       'turnL', 'fwd', 'turnR',
       'left', 'back', 'right',
       'bestiary', 'achieve', 'options',
@@ -260,6 +261,7 @@ const Controls = {
       if (c.special === 'options') { Options.open(); return; }
       if (c.special === 'bestiary') { Bestiary.open(); return; }
       if (c.special === 'achieve') { Achievements.open(); return; }
+      if (c.special === 'quests') { Quests.open(); return; }
       if (c.special === 'display') {
         cycleDisplayMode();
         const small = el.querySelector('small');

@@ -259,8 +259,24 @@ function showReady(blob) {
   setActions([
     { label: 'Hrať', onClick: () => startGame(blob) },
     { label: 'Možnosti', secondary: true, onClick: () => Options.open() },
+    { label: 'Obnoviť zo zálohy', secondary: true, onClick: () => Backup.pickRestore((n) => {
+      toast(`Záloha načítaná (${n} súborov) – obnoví sa po ťuknutí na Hrať.`, 5000);
+    }) },
     { label: 'Zmeniť dáta hry', secondary: true, onClick: async () => { await dbDelete('game.zip'); showNeedData(); } },
   ]);
+}
+
+// ---------------------------------------------------------------- offline
+
+// download the engine into the service worker cache in advance, so the game
+// starts offline even if it was never played online with this build
+function precacheEngine() {
+  if (!navigator.onLine || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  setTimeout(() => {
+    for (const f of ['skeldal.js', 'skeldal.wasm']) {
+      fetch(f + '?v=' + encodeURIComponent(BUILD)).then((r) => r.arrayBuffer()).catch(() => {});
+    }
+  }, 1500);
 }
 
 // ---------------------------------------------------------------- runtime
@@ -375,6 +391,8 @@ async function startGame(blob) {
     if (!idbfs) throw new Error('IDBFS nie je dostupný');
     FS.mount(idbfs, {}, '/saves');
     await syncfs(true);
+    const restored = await Backup.applyPending(Module);
+    if (restored) { await syncfs(false); toast(`Obnovené zo zálohy: ${restored} súborov`, 4000); }
 
     setStatus('Rozbaľujem dáta hry…');
     await extractGame(Module, blob);
@@ -492,6 +510,7 @@ function setupControls() {
   Options.init();
   Bestiary.init();
   Achievements.init();
+  Quests.init();
 
   const input = $('kbd-input');
   const stop = (ev) => ev.stopPropagation();
@@ -552,6 +571,7 @@ window.addEventListener('error', (e) => {
     setupControls();
     const blob = await getStoredData();
     if (blob) showReady(blob); else showNeedData();
+    precacheEngine();
   } catch (e) {
     showError(String(e && e.message || e));
   }

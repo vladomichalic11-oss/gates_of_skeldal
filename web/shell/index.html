@@ -153,6 +153,8 @@
   .opt-seg > div { flex: 1; text-align: center; padding: 10px 4px; font-size: 14px; font-weight: 600; }
   .opt-seg > div + div { border-left: 1px solid var(--line); }
   .opt-seg > div.active { background: #b8892f; color: #000; }
+  .opt-row { display: flex; gap: 8px; }
+  .opt-row .ebtn { flex: 1; text-align: center; padding: 10px 6px; }
   .opt-desc { font-size: 13px; opacity: .8; margin-top: 6px; }
   .opt-note { font-size: 12px; opacity: .55; margin-top: 4px; }
   .best-row { padding: 10px 0; border-bottom: 1px solid #2a2418; }
@@ -163,6 +165,8 @@
   .best-bar > div { height: 100%; background: var(--gold); }
   .best-info { font-size: 12px; opacity: .75; }
   .best-empty { padding: 20px 0; opacity: .7; text-align: center; }
+  .quest-desc { font-size: 13px; margin: 3px 0 2px; }
+  .quest-done b { color: var(--gold); }
   .ach-count { font-size: 13px; opacity: .75; margin: 4px 0 8px; }
   .ach-row { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid #2a2418; opacity: .55; }
   .ach-row.done { opacity: 1; }
@@ -195,11 +199,21 @@
     <div class="opt-note">Platí pre príšery na mapách, na ktoré prídeš odteraz.</div>
     <div class="opt-title">Hlad a smäd</div>
     <div id="opt-hunger"></div>
+    <div class="opt-title">Uložené hry</div>
+    <div class="opt-row">
+      <div class="ebtn" id="opt-backup">Zálohovať</div>
+      <div class="ebtn" id="opt-restore">Obnoviť zo zálohy</div>
+    </div>
+    <div class="opt-note">Záloha uloží všetky pozície aj nastavenia do jedného súboru – ulož si ho do Súborov alebo iCloudu.</div>
   </div>
 </div>
 <div id="bestiary" class="sheet hidden">
   <div class="picker-head"><b>Bestiár</b><div class="ebtn" id="bestiary-close">Zavrieť</div></div>
   <div class="sheet-body" id="bestiary-list"></div>
+</div>
+<div id="quests" class="sheet hidden">
+  <div class="picker-head"><b>Denné výzvy</b><div class="ebtn" id="quests-close">Zavrieť</div></div>
+  <div class="sheet-body" id="quests-list"></div>
 </div>
 <div id="achievements" class="sheet hidden">
   <div class="picker-head"><b>Úspechy</b><div class="ebtn" id="achievements-close">Zavrieť</div></div>
