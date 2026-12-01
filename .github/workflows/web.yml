@@ -40,7 +40,7 @@ jobs:
             -DHOST_FILE_TO_BASE64="$RUNNER_TEMP/file_to_base64"
 
       - name: Build
-        run: cmake --build build-web -j4
+        run: cmake --build build-web -j4 -- -k
 
       - name: Assemble site
         run: |

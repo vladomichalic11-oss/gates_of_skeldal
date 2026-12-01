@@ -6,6 +6,7 @@
 #include <vector>
 #include <iostream>
 #include <cstring>
+#include <iterator>
 
 extern "C" {
 #include "temp_storage.h"
