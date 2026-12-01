@@ -1,0 +1,62 @@
+// Entry point of the web (Emscripten) build.
+//
+// The browser main thread must never block, so main() only starts a worker
+// thread with the real game and returns. SDL itself is driven from the
+// browser main thread (see SDLContext::init_window / web_frame).
+
+#include "../../game/skeldal.h"
+#include "../platform.h"
+#include "../error.h"
+#include <emscripten.h>
+#include <iostream>
+#include <string>
+#include <thread>
+#include <vector>
+
+static void show_error(const char *txt) {
+    std::cerr << "ERROR: " << txt << std::endl;
+    MAIN_THREAD_EM_ASM({
+        if (Module.onGameError) Module.onGameError(UTF8ToString($0));
+    }, txt);
+}
+
+static void show_help_short() {
+}
+
+static int run_game(std::vector<std::string> args) {
+    std::string config_name = SKELDALINI;
+    std::string adv_config_file;
+    std::string lang;
+    for (std::size_t i = 1; i + 1 < args.size(); i += 2) {
+        if (args[i] == "-f") config_name = args[i + 1];
+        else if (args[i] == "-a") adv_config_file = args[i + 1];
+        else if (args[i] == "-l") lang = args[i + 1];
+    }
+
+    SKELDAL_CONFIG cfg;
+    cfg.short_help = show_help_short;
+    cfg.show_error = show_error;
+    cfg.adventure_path = adv_config_file.empty()?NULL:adv_config_file.c_str();
+    cfg.config_path = config_name.c_str();
+    cfg.lang_path = lang.empty()?NULL:lang.c_str();
+    try {
+        return skeldal_entry_point(&cfg);
+    } catch (const std::exception &e) {
+        show_error(exception_to_string(e).c_str());
+        return 1;
+    } catch (...) {
+        show_error("Unknown error or crash");
+        return 1;
+    }
+}
+
+int main(int argc, char **argv) {
+    std::vector<std::string> args(argv, argv + argc);
+    std::thread([args = std::move(args)]() mutable {
+        int r = run_game(std::move(args));
+        MAIN_THREAD_EM_ASM({
+            if (Module.onGameExit) Module.onGameExit($0);
+        }, r);
+    }).detach();
+    return 0;
+}

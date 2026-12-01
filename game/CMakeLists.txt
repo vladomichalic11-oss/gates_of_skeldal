@@ -1,8 +1,8 @@
 add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/default_font.base64
-                   COMMAND file_to_base64 ${CMAKE_CURRENT_LIST_DIR}/boldcz.fon  > ${CMAKE_BINARY_DIR}/default_font.base64
+                   COMMAND ${FILE_TO_BASE64_CMD} ${CMAKE_CURRENT_LIST_DIR}/boldcz.fon  > ${CMAKE_BINARY_DIR}/default_font.base64
                    DEPENDS ${CMAKE_CURRENT_LIST_DIR}/boldcz.fon)
 add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/icon.base64
-                   COMMAND file_to_base64 ${CMAKE_CURRENT_LIST_DIR}/icon.bmp  > ${CMAKE_BINARY_DIR}/icon.base64
+                   COMMAND ${FILE_TO_BASE64_CMD} ${CMAKE_CURRENT_LIST_DIR}/icon.bmp  > ${CMAKE_BINARY_DIR}/icon.base64
                    DEPENDS ${CMAKE_CURRENT_LIST_DIR}/icon.bmp)
 
 

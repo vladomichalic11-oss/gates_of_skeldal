@@ -2,7 +2,16 @@ cmake_minimum_required(VERSION 3.16)
 project(skeldal)
 
 # Najít SDL2 knihovnu
-find_package(SDL2 REQUIRED)
+if(EMSCRIPTEN)
+    # Web build: SDL2 comes from the Emscripten ports (-sUSE_SDL=2)
+    set(SDL2_INCLUDE_DIRS "")
+    set(SDL2_LIBRARIES "")
+    if(NOT ACHIEVEMENTS_BACKEND)
+        set(ACHIEVEMENTS_BACKEND "none" CACHE STRING "Achievements backend: auto|steam|galaxy|none")
+    endif()
+else()
+    find_package(SDL2 REQUIRED)
+endif()
 
 # -DSKELDAL_SDL2_STATIC=ON : link SDL2 statically (portable Linux build, see
 # platform/linux/portable/). Requires an SDL2 installation that provides
@@ -104,7 +113,12 @@ else()
 endif()
 message(STATUS "Achievements backend: ${ACHIEVEMENTS_BACKEND_RESOLVED}")
 
-if (MSVC)
+if (EMSCRIPTEN)
+    add_compile_options(-Wall -Wno-unused-result -Wno-unused-parameter -Wno-unused-value
+                        -Wno-extern-c-compat -funsigned-char
+                        -sUSE_SDL=2 -pthread -fexceptions)
+    set(STANDARD_LIBRARIES "")
+elseif (MSVC)
     add_compile_options(/W4 /EHa /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /J)
     set(STANDARD_LIBRARIES "")
 else()
@@ -153,5 +167,17 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/)
 include_directories( ${SDL2_INCLUDE_DIRS})
 add_subdirectory(libs)
 add_subdirectory(platform)
+# Helper which converts resources to base64 during build. When cross compiling
+# (web build) a natively compiled helper must be supplied:
+#   -DHOST_FILE_TO_BASE64=/path/to/file_to_base64
+set(HOST_FILE_TO_BASE64 "" CACHE FILEPATH "Native file_to_base64 tool (for cross compilation)")
+if(HOST_FILE_TO_BASE64)
+    set(FILE_TO_BASE64_CMD "${HOST_FILE_TO_BASE64}")
+else()
+    set(FILE_TO_BASE64_CMD file_to_base64)
+endif()
+
 add_subdirectory(game)
-add_subdirectory(tools)
+if(NOT EMSCRIPTEN)
+    add_subdirectory(tools)
+endif()

@@ -21,6 +21,13 @@
 #include <string_view>
 #include <stop_token>
 
+#ifdef __EMSCRIPTEN__
+#include "global_context.h"
+#include <emscripten.h>
+#include <emscripten/threading.h>
+#include <emscripten/proxying.h>
+#endif
+
 void SDLContext::SDL_Deleter::operator ()(SDL_Window* window) {
     SDL_DestroyWindow(window);
 }
@@ -294,6 +301,12 @@ int SDLContext::init_window(const VideoConfig &config, const char *title, std::f
     std::string rname;
     int exit_code = 0;
     try {
+      // SDL setup. On the web it must run on the browser main thread,
+      // so it is wrapped in a lambda which is proxied there.
+      auto setup = [&]{
+#ifdef __EMSCRIPTEN__
+        SDL_SetHint(SDL_HINT_EMSCRIPTEN_KEYBOARD_ELEMENT, "#canvas");
+#endif
         stage = "window";
         SDL_Window *window = SDL_CreateWindow(title,
                     SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -382,6 +395,19 @@ int SDLContext::init_window(const VideoConfig &config, const char *title, std::f
 
         _visible_texture = _texture.get();
         _hidden_texture = _texture2.get();
+      };
+
+#ifdef __EMSCRIPTEN__
+        // Web: SDL lives on the browser main thread and is pumped by
+        // requestAnimationFrame. The game runs right here, in the worker
+        // thread that called us, so every stack object stays valid.
+        web_run_on_main([&]{
+            setup();
+            emscripten_set_main_loop_arg(&SDLContext::web_frame, this, 0, 0);
+        });
+        return game_thread();
+#else
+        setup();
 
         std::stop_source stop_src;
 
@@ -397,6 +423,7 @@ int SDLContext::init_window(const VideoConfig &config, const char *title, std::f
         SDL_ShowCursor(SDL_DISABLE);
         event_loop(stop_src.get_token());
         SDL_ShowCursor(SDL_ENABLE);
+#endif
 
     } catch (...) {
         crash_sdl_exception();
@@ -682,9 +709,14 @@ void SDLContext::generate_j_event(int button, char up) {
 }
 
 
+static Uint32 get_exit_loop_event() {
+    static Uint32 exit_loop_event = SDL_RegisterEvents(1);
+    return exit_loop_event;
+}
+
 void SDLContext::event_loop(std::stop_token stp) {
 
-    static Uint32 exit_loop_event = SDL_RegisterEvents(1);
+    Uint32 exit_loop_event = get_exit_loop_event();
     std::stop_callback stopcb(stp,[&]{
         SDL_Event event;
         event.type = exit_loop_event;
@@ -694,12 +726,76 @@ void SDLContext::event_loop(std::stop_token stp) {
 
     SDL_Event e;
     while (SDL_WaitEvent(&e)) {
+        if (!handle_event(e)) break;
+    }
+}
+
+#ifdef __EMSCRIPTEN__
+
+void web_run_on_main(const std::function<void()> &fn) {
+    if (emscripten_is_main_runtime_thread()) {
+        fn();
+        return;
+    }
+    struct Ctx {
+        const std::function<void()> *fn;
+        std::exception_ptr ex;
+    } ctx{&fn, nullptr};
+    int r = emscripten_proxy_sync(emscripten_proxy_get_system_queue(),
+                                  emscripten_main_runtime_thread_id(),
+                                  [](void *p) {
+                                      Ctx *c = static_cast<Ctx *>(p);
+                                      try {
+                                          (*c->fn)();
+                                      } catch (...) {
+                                          c->ex = std::current_exception();
+                                      }
+                                  }, &ctx);
+    if (!r) throw std::runtime_error("Failed to proxy call to the main thread");
+    if (ctx.ex) std::rethrow_exception(ctx.ex);
+}
+
+void SDLContext::web_frame(void *arg) {
+    SDLContext *me = static_cast<SDLContext *>(arg);
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+        me->handle_event(e);
+    }
+}
+
+void SDLContext::web_push_scancode(int scancode, bool shift, bool ctrl) {
+    auto code = sdl_keycode_map.get_bios_code(static_cast<SDL_Scancode>(scancode), shift, ctrl);
+    if (code) {
+        std::lock_guard _(_mx);
+        _keyboard_queue.push(code);
+    }
+}
+
+extern "C" {
+
+EMSCRIPTEN_KEEPALIVE void web_set_rclick_mode(int on) {
+    get_sdl_global_context().web_set_rclick_mode(on != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE int web_get_rclick_mode(void) {
+    return get_sdl_global_context().web_get_rclick_mode() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void web_push_key(int scancode, int shift, int ctrl) {
+    get_sdl_global_context().web_push_scancode(scancode, shift != 0, ctrl != 0);
+}
+
+}
+
+#endif
+
+bool SDLContext::handle_event(SDL_Event &e) {
         SDL_Scancode kbdevent = {};
         if (e.type == SDL_QUIT) {
             _quit_requested = true;
             if (_quit_callback) _quit_callback();
-        } else if (e.type == exit_loop_event) {
-            break;
+        } else if (e.type == get_exit_loop_event()) {
+            return false;
         } else if (e.type == _update_request_event) {
             update_screen();
         } else if (e.type == _refresh_request) {
@@ -747,6 +843,21 @@ void SDLContext::event_loop(std::stop_token stp) {
         } else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) {
             int button = e.button.button;
             int up =  e.type == SDL_MOUSEBUTTONUP?1:0;
+#ifdef __EMSCRIPTEN__
+            // touch screen: "right click" toggle in the web toolbar turns
+            // the next tap into a right button click
+            if (button == 1 && !up && _web_rclick_mode) {
+                _web_rclick_active = true;
+            }
+            if (button == 1 && _web_rclick_active) {
+                button = 3;
+                if (up) {
+                    _web_rclick_active = false;
+                    _web_rclick_mode = false;
+                    MAIN_THREAD_ASYNC_EM_ASM({ if (Module.onRightClickUsed) Module.onRightClickUsed(); });
+                }
+            }
+#endif
             ms_event.event = 1;
             int shift = 0;
             switch (button) {
@@ -770,8 +881,7 @@ void SDLContext::event_loop(std::stop_token stp) {
             std::lock_guard _(_mx);
             _keyboard_queue.push(code);
         }
-
-    }
+        return true;
 }
 
 
@@ -1162,6 +1272,13 @@ void SDLContext::set_quit_callback(std::function<void()> fn) {
 }
 
 SDLContext::AudioInfo SDLContext::init_audio(const AudioConfig &config, SDL_AudioCallback cb, void *cb_ctx) {
+#ifdef __EMSCRIPTEN__
+    if (!emscripten_is_main_runtime_thread()) {
+        AudioInfo out = {};
+        web_run_on_main([&]{out = init_audio(config, cb, cb_ctx);});
+        return out;
+    }
+#endif
     _audio.reset();
     SDL_AudioSpec aspec = {};
     aspec.callback = cb;
@@ -1192,15 +1309,30 @@ SDLContext::AudioInfo SDLContext::init_audio(const AudioConfig &config, SDL_Audi
     return {obtaied.freq};
 }
 void SDLContext::pause_audio(bool pause) {
+#ifdef __EMSCRIPTEN__
+    if (!emscripten_is_main_runtime_thread()) {
+        web_run_on_main([&]{pause_audio(pause);});
+        return;
+    }
+#endif
     SDL_AudioDeviceID id = _audio.get();
     SDL_PauseAudioDevice(id, pause?1:0);
 }
 
 void SDLContext::close_audio() {
+#ifdef __EMSCRIPTEN__
+    if (!emscripten_is_main_runtime_thread()) {
+        web_run_on_main([&]{close_audio();});
+        return;
+    }
+#endif
     _audio.reset();
 }
 
 void SDLContext::set_window_icon(const void *icon_data, size_t icon_size) {
+#ifdef __EMSCRIPTEN__
+    return; // no window icon in the browser
+#endif
     SDL_Surface *surface = SDL_LoadBMP_RW(SDL_RWFromConstMem(icon_data, icon_size), 1);
     if (surface) {
         SDL_SetWindowIcon(_window.get(), surface);

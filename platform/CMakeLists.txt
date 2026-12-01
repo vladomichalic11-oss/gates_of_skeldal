@@ -35,7 +35,36 @@ set(all_libs
 set(SERVICES_LIB "")
 set(SERVICES_DLL "")
      
-if(WIN32)
+if(EMSCRIPTEN)
+    # Web build (WebAssembly), see web/README.md
+    target_sources(skeldal_platform PRIVATE
+        web/save_folder.cpp
+        linux/map_file.cpp
+    )
+    add_executable(skeldal web/app_start.cpp)
+    set_target_properties(skeldal PROPERTIES SUFFIX ".js")
+    target_compile_definitions(skeldal PRIVATE PLATFORM_WEB)
+    target_link_libraries(skeldal ${all_libs})
+    target_link_options(skeldal PRIVATE
+        -sUSE_SDL=2
+        -pthread
+        -fexceptions
+        -sPTHREAD_POOL_SIZE=16
+        -sDEFAULT_PTHREAD_STACK_SIZE=4MB
+        -sSTACK_SIZE=4MB
+        -sINITIAL_MEMORY=256MB
+        -sALLOW_MEMORY_GROWTH=1
+        -sMAXIMUM_MEMORY=1GB
+        -sINVOKE_RUN=0
+        -sEXIT_RUNTIME=0
+        -sFORCE_FILESYSTEM=1
+        -sENVIRONMENT=web,worker
+        -lidbfs.js
+        "-sEXPORTED_FUNCTIONS=['_main','_web_set_rclick_mode','_web_get_rclick_mode','_web_push_key']"
+        "-sEXPORTED_RUNTIME_METHODS=['FS','callMain','UTF8ToString']"
+    )
+    message(STATUS "Building for Web (Emscripten)")
+elseif(WIN32)
     target_sources(skeldal_platform PRIVATE
         windows/save_folder.cpp
         windows/map_file.cpp

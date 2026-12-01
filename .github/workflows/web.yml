@@ -1,0 +1,68 @@
+# Builds the WebAssembly version of the game and publishes it on GitHub Pages.
+# The page contains only the engine (MIT licensed). Game data are picked by
+# the player on the device and never uploaded.
+name: Web build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Native helper tool
+        run: g++ -std=c++20 -O2 -o "$RUNNER_TEMP/file_to_base64" libs/file_to_base64.cpp
+
+      - name: Configure
+        run: |
+          emcmake cmake -S . -B build-web \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DACHIEVEMENTS_BACKEND=none \
+            -DHOST_FILE_TO_BASE64="$RUNNER_TEMP/file_to_base64"
+
+      - name: Build
+        run: cmake --build build-web -j4
+
+      - name: Assemble site
+        run: |
+          BUILD="web-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          mkdir -p site
+          cp web/shell/* site/
+          cp build-web/bin/skeldal.js build-web/bin/skeldal.wasm site/
+          if [ -f build-web/bin/skeldal.worker.js ]; then cp build-web/bin/skeldal.worker.js site/; fi
+          sed -i "s/__BUILD__/${BUILD}/g" site/index.html
+          touch site/.nojekyll
+          ls -la site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

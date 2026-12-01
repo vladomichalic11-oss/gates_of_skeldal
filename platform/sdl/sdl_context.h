@@ -118,6 +118,13 @@ public:
                                const SDL_Rect &hidden_from, const SDL_Rect &hidden_where);
 
     void set_quit_callback(std::function<void()> fn);
+
+#ifdef __EMSCRIPTEN__
+    static void web_frame(void *arg);
+    void web_push_scancode(int scancode, bool shift, bool ctrl);
+    void web_set_rclick_mode(bool on) {_web_rclick_mode = on;}
+    bool web_get_rclick_mode() const {return _web_rclick_mode;}
+#endif
     MS_EVENT getMsEvent()  {
         std::lock_guard _(_mx);
         MS_EVENT out = ms_event;
@@ -274,6 +281,11 @@ protected:
 
 
     void event_loop(std::stop_token stp);
+    bool handle_event(SDL_Event &e);
+#ifdef __EMSCRIPTEN__
+    std::atomic<bool> _web_rclick_mode = false;
+    bool _web_rclick_active = false;
+#endif
     void update_screen(bool force_refresh = false);
 
 
@@ -318,3 +330,8 @@ protected:
     void convert_bitmap(const void *pixels, SDL_Rect r, int pitch);
 
 };
+
+#ifdef __EMSCRIPTEN__
+///runs function on the browser main thread and waits for completion
+void web_run_on_main(const std::function<void()> &fn);
+#endif
