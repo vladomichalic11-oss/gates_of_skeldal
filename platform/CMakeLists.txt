@@ -62,7 +62,7 @@ if(EMSCRIPTEN)
         -sFORCE_FILESYSTEM=1
         -sENVIRONMENT=web,worker
         -lidbfs.js
-        "-sEXPORTED_FUNCTIONS=['_main','_web_set_rclick_mode','_web_get_rclick_mode','_web_push_key','_web_set_canvas_size','_web_set_display_mode','_web_in_battle']"
+        "-sEXPORTED_FUNCTIONS=['_main','_web_set_rclick_mode','_web_get_rclick_mode','_web_push_key','_web_set_canvas_size','_web_set_display_mode','_web_in_battle','_web_set_ctrl_mode']"
         "-sEXPORTED_RUNTIME_METHODS=['FS','callMain','UTF8ToString']"
     )
     message(STATUS "Building for Web (Emscripten)")

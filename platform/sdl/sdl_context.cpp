@@ -757,6 +757,10 @@ void web_run_on_main(const std::function<void()> &fn) {
 
 void SDLContext::web_frame(void *arg) {
     SDLContext *me = static_cast<SDLContext *>(arg);
+    if (me->_web_ctrl_release && SDL_TICKS_PASSED(SDL_GetTicks(), me->_web_ctrl_release)) {
+        me->_web_ctrl_release = 0;
+        me->_key_control = false;
+    }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         me->handle_event(e);
@@ -802,6 +806,10 @@ extern "C" {
 
 EMSCRIPTEN_KEEPALIVE void web_set_rclick_mode(int on) {
     get_sdl_global_context().web_set_rclick_mode(on != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE void web_set_ctrl_mode(int on) {
+    get_sdl_global_context().web_set_ctrl_mode(on != 0);
 }
 
 EMSCRIPTEN_KEEPALIVE int web_get_rclick_mode(void) {
@@ -886,6 +894,19 @@ bool SDLContext::handle_event(SDL_Event &e) {
             // the next tap into a right button click
             if (button == 1 && !up && _web_rclick_mode) {
                 _web_rclick_active = true;
+            }
+            // "split party" toggle: the next tap is a Ctrl + click
+            if (button == 1 && !up && _web_ctrl_mode) {
+                _web_ctrl_active = true;
+                _key_control = true;
+                _web_ctrl_release = 0;
+            }
+            if (button == 1 && up && _web_ctrl_active) {
+                _web_ctrl_active = false;
+                _web_ctrl_mode = false;
+                // keep Ctrl pressed a moment, the game reads it later
+                _web_ctrl_release = SDL_GetTicks() + 400;
+                MAIN_THREAD_ASYNC_EM_ASM({ if (Module.onCtrlClickUsed) Module.onCtrlClickUsed(); });
             }
             if (button == 1 && _web_rclick_active) {
                 button = 3;

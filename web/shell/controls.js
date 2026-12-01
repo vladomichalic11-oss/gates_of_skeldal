@@ -21,6 +21,8 @@ const CONTROLS = {
   rclick:  { label: 'Pravé', sub: 'klik', special: 'rclick', group: 'Hra', name: 'Pravé kliknutie' },
   action:  { label: 'Akcia', sub: 'medzera', key: 44, group: 'Hra', name: 'Akcia (medzera)' },
   inv:     { label: 'Batoh', key: 12, group: 'Hra', name: 'Batoh / inventár' },
+  join:    { label: 'Spojiť', sub: 'družinu', key: 73, group: 'Družina', name: 'Spojiť družinu (Insert)' },
+  split:   { label: 'Oddeliť', sub: 'hrdinu', special: 'ctrl', group: 'Družina', name: 'Oddeliť hrdinu – potom ťukni na portrét' },
   map:     { label: 'Mapa', key: 43, group: 'Hra', name: 'Mapa' },
   book:    { label: 'Kniha', key: 63, group: 'Hra', name: 'Kniha' },
   esc:     { label: 'Esc', key: 41, group: 'Hra', name: 'Esc' },
@@ -54,7 +56,7 @@ const DEFAULT_LAYOUTS = {
     explore: [
       'rclick', 'action', 'inv', 'map', 'esc',
       'enter', 'save', 'load', 'kbd', 'display',
-      _, _, _, _, _,
+      'join', 'split', _, _, _,
       _, _, _, _, _,
       _, 'turnL', 'fwd', 'turnR', _,
       _, 'left', 'back', 'right', _,
@@ -71,7 +73,7 @@ const DEFAULT_LAYOUTS = {
   landscape: {
     explore: [
       // left 3x5
-      _, _, _,
+      'join', _, 'split',
       'turnL', 'fwd', 'turnR',
       'left', 'back', 'right',
       _, _, _,
@@ -124,10 +126,23 @@ const Controls = {
           this.layouts[o][m] = arr.map((id) => (id && CONTROLS[id]) ? id : null);
         }
       }
+      // controls added in newer versions go to the first free slots of
+      // custom layouts, so the player doesn't have to look for them
+      const known = Array.isArray(saved.known) ? saved.known : [];
+      const added = Object.keys(CONTROLS).filter((id) => !known.includes(id));
+      for (const o of ['portrait', 'landscape']) for (const m of ['explore', 'battle']) {
+        const layout = this.layouts[o][m];
+        for (const id of added) {
+          if (layout.includes(id) || !DEFAULT_LAYOUTS[o][m].includes(id)) continue;
+          const free = layout.indexOf(null);
+          if (free >= 0) layout[free] = id;
+        }
+      }
     }
   },
   save() {
-    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(this.layouts)); } catch (e) { /* ignore */ }
+    const data = Object.assign({}, this.layouts, { known: Object.keys(CONTROLS) });
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
   },
   currentMode() {
     return this.editing ? this.editMode : (this.battle ? 'battle' : 'explore');
@@ -171,6 +186,8 @@ const Controls = {
         el.appendChild(s);
       }
       if (c.special === 'rclick' && this.rclickOn) el.classList.add('active');
+      if (c.special === 'ctrl' && this.ctrlOn) el.classList.add('active');
+      el.dataset.ctrl = id;
     }
     if (this.editing) {
       el.addEventListener('pointerdown', (ev) => { ev.preventDefault(); this.openPicker(idx); });
@@ -196,13 +213,19 @@ const Controls = {
     }
     el.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
+      if (c.special === 'ctrl') {
+        if (!window.Module || !Module._web_set_ctrl_mode) return;
+        this.ctrlOn = !this.ctrlOn;
+        Module._web_set_ctrl_mode(this.ctrlOn ? 1 : 0);
+        el.classList.toggle('active', this.ctrlOn);
+        if (this.ctrlOn) toast('Ťukni na portrét hrdinu, ktorého chceš oddeliť');
+        return;
+      }
       if (c.special === 'rclick') {
         if (!window.Module || !Module._web_set_rclick_mode) return;
         this.rclickOn = !this.rclickOn;
         Module._web_set_rclick_mode(this.rclickOn ? 1 : 0);
-        for (const s of document.querySelectorAll('.slot')) {
-          if (s.firstChild && s.firstChild.textContent === CONTROLS.rclick.label) s.classList.toggle('active', this.rclickOn);
-        }
+        for (const s of document.querySelectorAll('.slot[data-ctrl="rclick"]')) s.classList.toggle('active', this.rclickOn);
         return;
       }
       if (c.special === 'display') {
@@ -224,7 +247,12 @@ const Controls = {
 
   rightClickUsed() {
     this.rclickOn = false;
-    for (const s of document.querySelectorAll('.slot.active')) s.classList.remove('active');
+    for (const s of document.querySelectorAll('.slot[data-ctrl="rclick"]')) s.classList.remove('active');
+  },
+
+  ctrlClickUsed() {
+    this.ctrlOn = false;
+    for (const s of document.querySelectorAll('.slot[data-ctrl="split"]')) s.classList.remove('active');
   },
 
   // ------------------------------------------------------------ editor
@@ -259,7 +287,7 @@ const Controls = {
       b.addEventListener('click', () => this.assign(id));
       container.appendChild(b);
     };
-    const order = this.editMode === 'battle' ? ['Boj', 'Pohyb', 'Hra'] : ['Pohyb', 'Hra', 'Boj'];
+    const order = this.editMode === 'battle' ? ['Boj', 'Pohyb', 'Hra', 'Družina'] : ['Pohyb', 'Hra', 'Družina', 'Boj'];
     for (const g of order) {
       const h = document.createElement('div');
       h.className = 'pick-group';
@@ -310,6 +338,7 @@ const Controls = {
 
   init() {
     this.load();
+    this.save();
     document.getElementById('lockbtn').addEventListener('click', () => this.toggleEditing());
     for (const b of document.querySelectorAll('#editbar [data-mode]')) {
       b.addEventListener('click', () => { this.editMode = b.dataset.mode; this.closePicker(); this.render(); });

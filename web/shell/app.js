@@ -288,6 +288,7 @@ function loadRuntime() {
         setActions([{ label: 'Hrať znova', onClick: () => location.reload() }]);
       },
       onRightClickUsed: () => Controls.rightClickUsed(),
+      onCtrlClickUsed: () => Controls.ctrlClickUsed(),
     };
     const s = document.createElement('script');
     s.src = 'skeldal.js?v=' + encodeURIComponent(BUILD);

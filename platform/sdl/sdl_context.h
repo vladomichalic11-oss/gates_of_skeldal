@@ -129,6 +129,7 @@ public:
     bool web_set_display_mode(int mode);
     void web_set_rclick_mode(bool on) {_web_rclick_mode = on;}
     bool web_get_rclick_mode() const {return _web_rclick_mode;}
+    void web_set_ctrl_mode(bool on) {_web_ctrl_mode = on;}
 #endif
     MS_EVENT getMsEvent()  {
         std::lock_guard _(_mx);
@@ -290,6 +291,9 @@ protected:
 #ifdef __EMSCRIPTEN__
     std::atomic<bool> _web_rclick_mode = false;
     bool _web_rclick_active = false;
+    std::atomic<bool> _web_ctrl_mode = false;
+    bool _web_ctrl_active = false;
+    Uint32 _web_ctrl_release = 0;
 #endif
     void update_screen(bool force_refresh = false);
 
