@@ -876,6 +876,11 @@ bool SDLContext::handle_event(SDL_Event &e) {
             SDL_Point mspt(e.motion.x, e.motion.y);
             SDL_Rect winrc = get_window_aspect_rect();
             SDL_Point srcpt = to_source_point(winrc, mspt);
+#ifdef __EMSCRIPTEN__
+            // touch screen: the top menu bar (fire, book, map, ...) is only
+            // 14 pixels tall; taps slightly below it still hit it
+            if (srcpt.y >= 0 && srcpt.y < 24) srcpt.y = 7;
+#endif
             ms_event.event = 1;
             ms_event.event_type |= 1;
             ms_event.x = srcpt.x;
