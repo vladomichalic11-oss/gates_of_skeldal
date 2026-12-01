@@ -27,6 +27,7 @@ const char *web_kills_json(uint32_t from);
 void web_grant_reward(int32_t exp, int32_t gold);
 int web_party_level(void);
 extern int32_t web_respawn_report[5];
+extern char web_respawn_names[512];
 
 // bestiary page: JSON, names in windows-1250
 EMSCRIPTEN_KEEPALIVE const char *web_get_bestiary(void) {
@@ -42,6 +43,9 @@ EMSCRIPTEN_KEEPALIVE void web_give_reward(int exp, int gold) {
 }
 EMSCRIPTEN_KEEPALIVE int32_t *web_get_respawn_report(void) {
     return web_respawn_report;
+}
+EMSCRIPTEN_KEEPALIVE const char *web_get_respawn_names(void) {
+    return web_respawn_names;
 }
 EMSCRIPTEN_KEEPALIVE int web_get_party_level(void) {
     return web_party_level();
