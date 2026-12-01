@@ -2398,7 +2398,7 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
 #define RESPAWN_MIN_DIST_ENTER     3      // min distance from the party when returning to the map
 #define RESPAWN_MIN_DIST_STAY      7      // min distance from the party while on the map
 #define RESPAWN_BOSS_FACTOR        3      // experience > factor * median -> boss, never respawned
-#define RESPAWN_DROP_PERCENT       15     // chance that a respawned monster carries each of its original items
+#define RESPAWN_DROP_PERCENT       50     // chance that a respawned monster carries each of its original items
 
 static TMOB mob_orig[MAX_MOBS];          // monsters as defined by the map
 static char mob_orig_valid[MAX_MOBS];
