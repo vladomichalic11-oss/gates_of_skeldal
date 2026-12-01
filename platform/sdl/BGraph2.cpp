@@ -1,4 +1,8 @@
 #include "BGraph2.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include "../platform.h"
 
 #include "sdl_context.h"

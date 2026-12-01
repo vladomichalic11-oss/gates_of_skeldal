@@ -1,6 +1,9 @@
 #pragma once
 
 #include <memory>
+#include <string_view>
+#include <atomic>
+#include <cstdint>
 #include <optional>
 #include <SDL.h>
 #include <thread>
