@@ -363,7 +363,9 @@ async function startGame(blob) {
     setStatus('Načítavam uložené pozície…');
     const FS = Module.FS;
     FS.mkdirTree('/saves');
-    FS.mount(FS.filesystems.IDBFS, {}, '/saves');
+    const idbfs = (typeof IDBFS !== 'undefined' && IDBFS) || Module.IDBFS || (FS.filesystems && FS.filesystems.IDBFS);
+    if (!idbfs) throw new Error('IDBFS nie je dostupný');
+    FS.mount(idbfs, {}, '/saves');
     await syncfs(true);
 
     setStatus('Rozbaľujem dáta hry…');

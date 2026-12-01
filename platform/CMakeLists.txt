@@ -49,6 +49,7 @@ if(EMSCRIPTEN)
         -sUSE_SDL=2
         -pthread
         -fexceptions
+        --profiling-funcs
         -sPTHREAD_POOL_SIZE=16
         -sDEFAULT_PTHREAD_STACK_SIZE=4MB
         -sSTACK_SIZE=4MB
