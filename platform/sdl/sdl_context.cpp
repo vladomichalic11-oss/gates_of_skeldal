@@ -834,6 +834,9 @@ bool SDLContext::handle_event(SDL_Event &e) {
         } else if (e.type == SDL_WINDOWEVENT) {
                 if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
                     _crt_effect.reset();
+#ifdef __EMSCRIPTEN__
+                    update_screen(true);   // redraw with the new viewport
+#endif
                 }
          } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
             _key_capslock = e.key.keysym.mod & KMOD_CAPS;
