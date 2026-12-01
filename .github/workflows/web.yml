@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -52,6 +52,15 @@ jobs:
           sed -i "s/__BUILD__/${BUILD}/g" site/index.html
           touch site/.nojekyll
           ls -la site
+
+      # copy of the built site in a branch, used for testing the build
+      - name: Publish build to web-dist branch
+        run: |
+          cd site
+          git init -q -b web-dist
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Build ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" web-dist
 
       - uses: actions/upload-pages-artifact@v3
         with:
