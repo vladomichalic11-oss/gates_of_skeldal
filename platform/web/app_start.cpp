@@ -28,6 +28,7 @@ void web_grant_reward(int32_t exp, int32_t gold);
 int web_party_level(void);
 extern int32_t web_respawn_report[5];
 void web_console_queue(const char *line);
+const char *web_materials_debug(void);
 extern char web_respawn_names[512];
 
 // bestiary page: JSON, names in windows-1250
@@ -51,6 +52,9 @@ EMSCRIPTEN_KEEPALIVE const char *web_get_respawn_names(void) {
 // a console command of the game (for testing), e.g. "summon x3"
 EMSCRIPTEN_KEEPALIVE void web_console(const char *line) {
     web_console_queue(line);
+}
+EMSCRIPTEN_KEEPALIVE const char *web_get_materials_debug(void) {
+    return web_materials_debug();
 }
 EMSCRIPTEN_KEEPALIVE int web_get_party_level(void) {
     return web_party_level();

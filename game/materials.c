@@ -176,3 +176,31 @@ short material_roll_drop(const char *name, int elite) {
     SEND_LOG("(MATERIALS) Drop: %d from '%s'", k, name);
     return material_create(k);
 }
+
+// web: state of the materials for testing (JSON)
+const char *web_materials_debug(void) {
+    static char out[2048];
+    int i, n = 0;
+    char f1[16] = "MAT00.PCX", f2[16];
+    sprintf(f2, "IKONY%02d.LIB", material_lib_index < 0 ? 0 : material_lib_index);
+    n += snprintf(out + n, sizeof(out) - n,
+        "{\"icon_base\":%d,\"pic_handle\":%d,\"lib\":%d,\"face0\":%d,\"ikon_libs\":%d,\"items\":%d,\"orgn\":%d,"
+        "\"mat00\":%d,\"lib_exists\":%d,\"path\":\"%s\"",
+        material_icon_base, material_pic_handle, material_lib_index, face_arr[0], ikon_libs,
+        item_count, it_count_orgn, test_file_exist(SR_ITEMS, f1), test_file_exist(SR_ITEMS, f2),
+        gpathtable[SR_ITEMS]);
+    if (material_pic_handle >= 0) {
+        THANDLE_DATA *h = get_handle(material_pic_handle);
+        n += snprintf(out + n, sizeof(out) - n, ",\"h\":{\"file\":\"%.12s\",\"status\":%d,\"offset\":%u,\"path\":%d}",
+                      h->src_file, h->status, (unsigned)h->offset, h->path);
+    }
+    n += snprintf(out + n, sizeof(out) - n, ",\"mats\":[");
+    for (i = it_count_orgn; i < item_count && n < (int)sizeof(out) - 80; i++) {
+        const TITEM *t = glob_items + i;
+        if (t->rezerva[10] != MATERIAL_MAGIC) continue;
+        n += snprintf(out + n, sizeof(out) - n, "[%d,%d,%d,%d],", i + 1, t->rezerva[11], t->ikona, t->vzhled);
+    }
+    if (out[n - 1] == ',') n--;
+    snprintf(out + n, sizeof(out) - n, "]}");
+    return out;
+}
