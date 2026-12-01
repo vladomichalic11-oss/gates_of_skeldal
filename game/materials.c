@@ -208,9 +208,16 @@ const char *web_materials_debug(void) {
         n += snprintf(out + n, sizeof(out) - n, "[%d,%d,%d,%d,%d],", i + 1, t->rezerva[11], t->ikona, t->vzhled, t->rezerva[9]);
     }
     if (out[n - 1] == ',') n--;
-    n += snprintf(out + n, sizeof(out) - n, "],\"inv0\":[");
-    for (i = 0; i < MAX_INV && n < (int)sizeof(out) - 20; i++)
-        n += snprintf(out + n, sizeof(out) - n, "%d,", postavy[0].inv[i]);
+    n += snprintf(out + n, sizeof(out) - n, "],\"sel\":%d,\"inv\":[", (int)(human_selected - postavy));
+    for (i = 0; i < POCET_POSTAV && n < (int)sizeof(out) - 200; i++) {
+        int j;
+        if (!postavy[i].used) continue;
+        n += snprintf(out + n, sizeof(out) - n, "[");
+        for (j = 0; j < postavy[i].inv_size && n < (int)sizeof(out) - 20; j++)
+            n += snprintf(out + n, sizeof(out) - n, "%d,", postavy[i].inv[j]);
+        if (out[n - 1] == ',') n--;
+        n += snprintf(out + n, sizeof(out) - n, "],");
+    }
     if (out[n - 1] == ',') n--;
     snprintf(out + n, sizeof(out) - n, "]}");
     return out;
