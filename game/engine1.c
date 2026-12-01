@@ -1299,7 +1299,8 @@ void draw_enemy(DRW_ENEMY *drw)
 
         int ly = y + SCREEN_OFFLINE - last_scale * 5 / 6;
         RedirectScreenBufferSecond();
-        sprintf(s, "%d", drw->num);
+        if (drw->level > 1) sprintf(s, "LV%d %d", drw->level, drw->num);
+        else sprintf(s, "%d", drw->num);
         sd = text_width(s) / 2;
         if (lx - sd > 0 && lx + sd < 639) {
             trans_bar(lx - sd - 5, ly - 10, sd * 2 + 10, 10, 0);

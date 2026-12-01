@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "ach_events.h"
+#include "temp_storage.h"
 
 static void respawn_snapshot(void);
 static void respawn_mobs_tick(void);
@@ -1118,6 +1119,7 @@ void draw_mob_call(int num,int curdir,int celx,int cely,char shiftup)
   drw1.adjust=p->adjusting[view.face];
   drw1.shiftup=shiftup;
   drw1.num=p->lives;
+  drw1.level=mob_respawn_level(num-MOB_START);
   drw1.palette=mob_select_palette(p);
   drw1.stoned= (p->vlastnosti[VLS_KOUZLA] & SPL_STONED)!=0;
   see_monster|=(~p->vlajky & MOB_PASSABLE);
@@ -1145,6 +1147,7 @@ void draw_mob_call(int num,int curdir,int celx,int cely,char shiftup)
      alock(vw2+6*16+5);
      drw2.adjust=q->adjusting[view2.face];
      drw2.num=q->lives;
+     drw2.level=mob_respawn_level(p->next-MOB_START);
      drw2.palette=mob_select_palette(q);
      drw2.stoned=(q->vlastnosti[VLS_KOUZLA] & SPL_STONED)!=0;
      see_monster|=(~q->vlajky & MOB_PASSABLE);
@@ -2399,11 +2402,25 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
 #define RESPAWN_MIN_DIST_STAY      7      // min distance from the party while on the map
 #define RESPAWN_BOSS_FACTOR        3      // experience > factor * median -> boss, never respawned
 #define RESPAWN_DROP_PERCENT       50     // chance that a respawned monster carries each of its original items
+#define RESPAWN_LEVEL_BONUS        20     // each respawn: +20 % of the original HP and damage (LV2 120 %, LV3 140 %...)
 
 static TMOB mob_orig[MAX_MOBS];          // monsters as defined by the map
 static char mob_orig_valid[MAX_MOBS];
+static uint8_t mob_respawns[MAX_MOBS];   // how many times each monster of this map was respawned
 static uint32_t respawn_next_check = 0;
 char mob_respawn_on_enter = 0;           // set when the party travels to another map
+
+static const char *respawn_storage_name(void) {
+  static char name[256];
+  snprintf(name, sizeof(name), "%s.rsp", level_fname ? level_fname : "");
+  return name;
+}
+
+// level shown with the monster's lives: 1 = original, 2 = respawned once...
+int mob_respawn_level(int i) {
+  if (i < 0 || i >= MAX_MOBS) return 1;
+  return mob_respawns[i] + 1;
+}
 
 static void respawn_snapshot(void) {
   int i;
@@ -2411,6 +2428,9 @@ static void respawn_snapshot(void) {
       mob_orig_valid[i] = (mobs[i].vlajky & MOB_LIVE) != 0;
       if (mob_orig_valid[i]) mob_orig[i] = mobs[i];
   }
+  memset(mob_respawns, 0, sizeof(mob_respawns));
+  if (temp_storage_find(respawn_storage_name()) == (int32_t)sizeof(mob_respawns))
+      temp_storage_retrieve(respawn_storage_name(), mob_respawns, sizeof(mob_respawns));
   respawn_next_check = get_game_tick_count() + RESPAWN_STAY_INTERVAL_MS;
 }
 
@@ -2491,6 +2511,19 @@ static void respawn_mob(int i) {
   mobs[i].vlajky &= ~MOB_IN_BATTLE;
   mobs[i].vlajky |= MOB_LIVE;
   mobs[i].vlajky2 = 0;
+  // stronger with every respawn
+  if (mob_respawns[i] < 255) mob_respawns[i]++;
+  temp_storage_store(respawn_storage_name(), mob_respawns, sizeof(mob_respawns));
+  {
+      static const int stats[] = {VLS_MAXHIT, VLS_UTOK_L, VLS_UTOK_H, VLS_DAMAGE, VLS_MGSIL_L, VLS_MGSIL_H};
+      int pct = 100 + RESPAWN_LEVEL_BONUS * mob_respawns[i];
+      for (k = 0; k < (int)(sizeof(stats)/sizeof(stats[0])); k++) {
+          int32_t v = (int32_t)mob_orig[i].vlastnosti[stats[k]] * pct / 100;
+          if (v > 30000) v = 30000;
+          mobs[i].vlastnosti[stats[k]] = (short)v;
+      }
+      mobs[i].lives = mobs[i].vlastnosti[VLS_MAXHIT];
+  }
   SEND_LOG("(RESPAWN) Monster #%d (%s) respawned at %d", i, mobs[i].name, mobs[i].sector);
 }
 

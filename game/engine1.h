@@ -124,6 +124,7 @@ typedef struct drw_enemy_struct
   {
   const void *txtr;
   int celx,cely,posx,posy,adjust,shiftup,num;
+  int level;          // respawn level (1 = original monster)
   char mirror;
   char stoned;
   const palette_t *palette;
