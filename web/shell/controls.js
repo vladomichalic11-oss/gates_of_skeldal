@@ -47,7 +47,7 @@ const CONTROLS = {
 // slot grids: portrait = one grid below the game, landscape = left + right
 const GRIDS = {
   portrait:  [{ id: 'panelA', cols: 5, rows: 6 }],
-  landscape: [{ id: 'panelA', cols: 3, rows: 5 }, { id: 'panelB', cols: 2, rows: 5 }],
+  landscape: [{ id: 'panelA', cols: 2, rows: 5 }, { id: 'panelB', cols: 3, rows: 5 }],
 };
 
 const _ = null;
@@ -72,30 +72,32 @@ const DEFAULT_LAYOUTS = {
   },
   landscape: {
     explore: [
-      // left 3x5
-      'join', _, 'split',
+      // left 2x5
+      'rclick', 'action',
+      'inv', 'map',
+      'join', 'split',
+      'esc', 'enter',
+      'save', 'load',
+      // right 3x5 (movement)
+      _, _, _,
       'turnL', 'fwd', 'turnR',
       'left', 'back', 'right',
       _, _, _,
-      _, _, _,
-      // right 2x5
-      'rclick', 'action',
-      'inv', 'map',
-      'esc', 'enter',
-      'save', 'load',
-      'kbd', 'display',
+      'kbd', _, 'display',
     ],
     battle: [
-      'attack', 'magic', 'defend',
-      'flee', 'bmove', 'rearm',
-      'turnL', _, 'turnR',
-      _, _, _,
-      _, _, _,
+      // left 2x5
       'rclick', 'start',
       'next', 'cancel',
       'map', 'inv',
       'esc', 'load',
       'kbd', 'display',
+      // right 3x5
+      'attack', 'magic', 'defend',
+      'flee', 'bmove', 'rearm',
+      'turnL', _, 'turnR',
+      _, _, _,
+      _, _, _,
     ],
   },
 };
@@ -120,6 +122,13 @@ const Controls = {
     try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); } catch (e) { saved = null; }
     this.layouts = JSON.parse(JSON.stringify(DEFAULT_LAYOUTS));
     if (saved) {
+      // version 2: landscape panels swapped (movement on the right side)
+      if (!saved.lv && saved.landscape) {
+        for (const m of ['explore', 'battle']) {
+          const arr = saved.landscape[m];
+          if (Array.isArray(arr) && arr.length === 25) saved.landscape[m] = arr.slice(15).concat(arr.slice(0, 15));
+        }
+      }
       for (const o of ['portrait', 'landscape']) for (const m of ['explore', 'battle']) {
         const arr = saved[o] && saved[o][m];
         if (Array.isArray(arr) && arr.length === this.slotCount(o)) {
@@ -141,7 +150,7 @@ const Controls = {
     }
   },
   save() {
-    const data = Object.assign({}, this.layouts, { known: Object.keys(CONTROLS) });
+    const data = Object.assign({}, this.layouts, { known: Object.keys(CONTROLS), lv: 2 });
     try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
   },
   currentMode() {
