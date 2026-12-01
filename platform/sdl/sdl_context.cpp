@@ -777,8 +777,12 @@ bool SDLContext::web_set_canvas_size(int w, int h) {
 bool SDLContext::web_set_display_mode(int mode) {
     if (!_texture || !_texture2) return false;
     SDL_ScaleMode sm = mode == 1 ? SDL_ScaleModeLinear : SDL_ScaleModeNearest;
+    SDL_RenderFlush(_renderer.get());
     SDL_SetTextureScaleMode(_texture.get(), sm);
     SDL_SetTextureScaleMode(_texture2.get(), sm);
+    // the GLES2 renderer binds the textures behind its state cache when the
+    // scale mode changes; unbinding resets the cache so the next draw rebinds
+    SDL_GL_UnbindTexture(_texture.get());
     _crt_filter = CrtFilterType::autoselect;
     _enable_crt = mode == 2;
     _crt_effect.reset();
