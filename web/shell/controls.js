@@ -36,7 +36,7 @@ const CONTROLS = {
   defend:  { label: 'Obrana', sub: 'stáť', key: 69, group: 'Boj', name: 'Obrana / stáť (F12)', battle: true },
   flee:    { label: 'Útek', key: 68, group: 'Boj', name: 'Útek (F11)', battle: true },
   bmove:   { label: 'Pohyb', sub: 'v boji', key: 66, group: 'Boj', name: 'Pohyb v boji (F9)', battle: true },
-  rearm:   { label: 'Zbrane', sub: 'prezbrojiť', key: 67, group: 'Boj', name: 'Prezbrojiť (F10)', battle: true },
+  rearm:   { label: 'Zbrane', sub: 'výmena', key: 67, group: 'Boj', name: 'Prezbrojiť (F10)', battle: true },
   next:    { label: 'Ďalší', sub: 'hrdina', key: 44, group: 'Boj', name: 'Ďalší hrdina (medzera)', battle: true },
   start:   { label: 'Začať', sub: 'kolo', key: 40, group: 'Boj', name: 'Začať kolo (Enter)', battle: true },
   cancel:  { label: 'Zrušiť', sub: 'akciu', key: 42, group: 'Boj', name: 'Zrušiť akciu (Backspace)', battle: true },
