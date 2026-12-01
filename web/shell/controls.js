@@ -158,6 +158,7 @@ const Controls = {
   },
 
   render() {
+    this.stopAllRepeats();
     const o = this.orientation();
     const mode = this.currentMode();
     const layout = this.layouts[o][mode];
@@ -206,10 +207,25 @@ const Controls = {
     return el;
   },
 
+  // held movement buttons repeat their key; every running repeat is listed
+  // here so it can always be stopped (finger released anywhere, layout
+  // re-rendered in the middle of a press, app sent to background...)
+  repeats: new Map(),   // pointerId -> stop function
+
+  stopRepeat(pointerId) {
+    const stop = this.repeats.get(pointerId);
+    if (stop) stop();
+  },
+  stopAllRepeats() {
+    for (const stop of Array.from(this.repeats.values())) stop();
+  },
+
   bindControl(el, id, c) {
-    let delay = null, repeat = null;
+    let delay = null, repeat = null, pointer = null;
     const stop = () => {
       clearTimeout(delay); clearInterval(repeat); delay = repeat = null;
+      if (pointer !== null) this.repeats.delete(pointer);
+      pointer = null;
       el.classList.remove('pressed');
     };
     if (c.special === 'kbd') {
@@ -243,15 +259,28 @@ const Controls = {
         if (small) small.textContent = DISPLAY_MODES[displayMode].name;
         return;
       }
+      stop();
       el.classList.add('pressed');
       pushKey(c.key, false);
       if (c.repeat) {
-        delay = setTimeout(() => { repeat = setInterval(() => pushKey(c.key, false), 260); }, 380);
+        pointer = ev.pointerId;
+        this.stopRepeat(pointer);
+        this.repeats.set(pointer, stop);
+        try { el.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        const started = Date.now();
+        delay = setTimeout(() => {
+          repeat = setInterval(() => {
+            // safety: button gone or held unusually long -> stop
+            if (!el.isConnected || Date.now() - started > 15000) { stop(); return; }
+            pushKey(c.key, false);
+          }, 260);
+        }, 380);
       }
     });
     el.addEventListener('pointerup', stop);
     el.addEventListener('pointercancel', stop);
     el.addEventListener('pointerleave', stop);
+    el.addEventListener('lostpointercapture', stop);
   },
 
   updateStatBar() {
@@ -372,6 +401,14 @@ const Controls = {
     document.getElementById('edit-done').addEventListener('click', () => this.toggleEditing());
     document.getElementById('picker-close').addEventListener('click', () => this.closePicker());
     window.matchMedia('(orientation: portrait)').addEventListener('change', () => { this.closePicker(); this.render(); });
+    // never let a held key run away
+    document.addEventListener('pointerup', (ev) => this.stopRepeat(ev.pointerId), true);
+    document.addEventListener('pointercancel', (ev) => this.stopRepeat(ev.pointerId), true);
+    document.addEventListener('touchend', (ev) => { if (!ev.touches || ev.touches.length === 0) this.stopAllRepeats(); }, true);
+    document.addEventListener('touchcancel', () => this.stopAllRepeats(), true);
+    document.addEventListener('visibilitychange', () => this.stopAllRepeats());
+    window.addEventListener('blur', () => this.stopAllRepeats());
+
     // stats sheet: big "+" buttons while there are points to distribute
     for (const b of document.querySelectorAll('.st-btn')) {
       b.addEventListener('pointerdown', (ev) => {
