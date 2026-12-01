@@ -2386,8 +2386,10 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
  *
  * Never respawned: monsters with a dialog (NPCs), monsters with a special
  * procedure (scripted / story monsters), bosses (much more experience than
- * usual on the map) and mobile/passable creatures. Respawned monsters carry
- * no items so unique items can't be duplicated.
+ * usual on the map) and mobile/passable creatures. Respawned monsters keep
+ * each of their original items only with a small chance, and only common
+ * items (potions, food, ingredients, and weapons/armor that more monsters on
+ * the map carry), so unique and quest items can't be duplicated.
  * ------------------------------------------------------------------------ */
 
 #define RESPAWN_ON_ENTER_PERCENT   25     // chance for each dead monster when returning to a map
@@ -2396,6 +2398,7 @@ void load_enemy_to_map(int i, int sector, int dir, const TMOB *t) {
 #define RESPAWN_MIN_DIST_ENTER     3      // min distance from the party when returning to the map
 #define RESPAWN_MIN_DIST_STAY      7      // min distance from the party while on the map
 #define RESPAWN_BOSS_FACTOR        3      // experience > factor * median -> boss, never respawned
+#define RESPAWN_DROP_PERCENT       15     // chance that a respawned monster carries each of its original items
 
 static TMOB mob_orig[MAX_MOBS];          // monsters as defined by the map
 static char mob_orig_valid[MAX_MOBS];
@@ -2454,10 +2457,37 @@ static int far_from_party(int sect, int party_sector, int min_dist) {
   return 1;
 }
 
+static int respawn_item_allowed(short code) {
+  int i, k, cnt = 0;
+  const TITEM *it;
+  if (code <= 0 || code > item_count) return 0;
+  it = glob_items + code - 1;
+  switch (it->druh) {
+      case TYP_LEKTVAR:
+      case TYP_JIDLO:
+      case TYP_PRACH:
+          return 1;
+      case TYP_UTOC:
+      case TYP_VRHACI:
+      case TYP_STRELNA:
+      case TYP_ZBROJ:
+          // weapons and armor only when it's common loot on this map
+          for (i = 0; i < MAX_MOBS; i++) if (mob_orig_valid[i])
+              for (k = 0; k < MOBS_INV; k++) if (mob_orig[i].inv[k] == code) cnt++;
+          return cnt >= 2;
+      default:
+          return 0;   // keys, runes, scrolls, special and quest items
+  }
+}
+
 static void respawn_mob(int i) {
+  int k;
   free_path(i);
   mobs[i] = mob_orig[i];
-  memset(mobs[i].inv, 0, sizeof(mobs[i].inv));
+  for (k = 0; k < MOBS_INV; k++) {
+      if (!respawn_item_allowed(mobs[i].inv[k]) || rnd(100) >= RESPAWN_DROP_PERCENT)
+          mobs[i].inv[k] = 0;
+  }
   mobs[i].vlajky &= ~MOB_IN_BATTLE;
   mobs[i].vlajky |= MOB_LIVE;
   mobs[i].vlajky2 = 0;

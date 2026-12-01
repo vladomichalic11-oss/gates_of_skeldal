@@ -125,6 +125,8 @@ public:
 #ifdef __EMSCRIPTEN__
     static void web_frame(void *arg);
     void web_push_scancode(int scancode, bool shift, bool ctrl);
+    bool web_set_canvas_size(int w, int h);
+    bool web_set_display_mode(int mode);
     void web_set_rclick_mode(bool on) {_web_rclick_mode = on;}
     bool web_get_rclick_mode() const {return _web_rclick_mode;}
 #endif

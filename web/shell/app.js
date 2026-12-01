@@ -42,7 +42,7 @@ function setActions(buttons) {
 }
 function showError(text) {
   overlay.classList.remove('hidden');
-  $('toolbar').classList.add('hidden');
+  $('app').classList.remove('playing');
   setProgress(null);
   setStatus('Nastala chyba.');
   errorEl.classList.remove('hidden');
@@ -281,7 +281,7 @@ function loadRuntime() {
       onGameExit: () => {
         syncSaves();
         overlay.classList.remove('hidden');
-        $('toolbar').classList.add('hidden');
+        $('app').classList.remove('playing');
         setStatus('Hra bola ukončená.');
         setActions([{ label: 'Hrať znova', onClick: () => location.reload() }]);
       },
@@ -375,13 +375,14 @@ async function startGame(blob) {
     setProgress(null);
 
     overlay.classList.add('hidden');
-    $('toolbar').classList.remove('hidden');
+    $('app').classList.add('playing');
     setInterval(syncSaves, 4000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) syncSaves(); });
     window.addEventListener('pagehide', syncSaves);
 
     gameStarted = true;
     Module.callMain(['-f', '/skeldal_web.ini']);
+    whenDisplayReady();
   } catch (e) {
     showError(String(e && e.message || e));
   }
@@ -408,12 +409,76 @@ function charToScancode(ch) {
   return table[ch] || null;
 }
 
+// ---------------------------------------------------------------- display
+
+const DISPLAY_MODES = [
+  { name: 'ostrý', desc: 'Ostrý obraz v plnom rozlíšení displeja' },
+  { name: 'hladký', desc: 'Hladký (vyhladené pixely)' },
+  { name: 'CRT', desc: 'Retro CRT – riadky ako na starom monitore' },
+];
+let displayMode = Number(localStorage.getItem('skeldal.display') || 0) % DISPLAY_MODES.length;
+
+let toastTimer;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// render at the real pixel resolution of the screen
+function syncCanvasSize() {
+  if (!window.Module || !Module._web_set_canvas_size) return false;
+  const r = $('canvas').getBoundingClientRect();
+  if (r.width < 10) return false;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+  return Module._web_set_canvas_size(w, h) === 1;
+}
+
+function applyDisplayMode() {
+  $('display-name').textContent = DISPLAY_MODES[displayMode].name;
+  if (!window.Module || !Module._web_set_display_mode) return false;
+  return Module._web_set_display_mode(displayMode) === 1;
+}
+
+// the SDL window is created a moment after the game starts
+function whenDisplayReady() {
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    if ((syncCanvasSize() && applyDisplayMode()) || tries > 60) clearInterval(timer);
+  }, 250);
+  let resizeTimer;
+  const onResize = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(syncCanvasSize, 150);
+  };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+}
+
 function setupControls() {
+  // keys; movement keys repeat while held
   for (const el of document.querySelectorAll('.tb[data-key]')) {
+    const key = Number(el.dataset.key);
+    let delay = null, repeat = null;
+    const stop = () => {
+      clearTimeout(delay); clearInterval(repeat); delay = repeat = null;
+      el.classList.remove('pressed');
+    };
     el.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
-      pushKey(Number(el.dataset.key), false);
+      el.classList.add('pressed');
+      pushKey(key, false);
+      if (el.hasAttribute('data-repeat')) {
+        delay = setTimeout(() => { repeat = setInterval(() => pushKey(key, false), 260); }, 380);
+      }
     });
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('pointerleave', stop);
   }
   const rclick = $('tb-rclick');
   rclick.addEventListener('pointerdown', (ev) => {
@@ -423,6 +488,14 @@ function setupControls() {
     Module._web_set_rclick_mode(on ? 1 : 0);
     rclick.classList.toggle('active', on);
   });
+  $('tb-display').addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    displayMode = (displayMode + 1) % DISPLAY_MODES.length;
+    try { localStorage.setItem('skeldal.display', String(displayMode)); } catch (e) { /* ignore */ }
+    applyDisplayMode();
+    toast(DISPLAY_MODES[displayMode].desc);
+  });
+  $('display-name').textContent = DISPLAY_MODES[displayMode].name;
 
   const input = $('kbd-input');
   $('tb-kbd').addEventListener('click', () => {

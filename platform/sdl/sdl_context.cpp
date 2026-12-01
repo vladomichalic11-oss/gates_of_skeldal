@@ -763,6 +763,29 @@ void SDLContext::web_frame(void *arg) {
     }
 }
 
+bool SDLContext::web_set_canvas_size(int w, int h) {
+    if (!_window || !_renderer || w < 64 || h < 64) return false;
+    int cw, ch;
+    SDL_GetWindowSize(_window.get(), &cw, &ch);
+    if (cw != w || ch != h) SDL_SetWindowSize(_window.get(), w, h);
+    _crt_effect.reset();
+    update_screen(true);
+    return true;
+}
+
+// 0 - sharp (nearest), 1 - smooth (linear), 2 - sharp + CRT scanlines
+bool SDLContext::web_set_display_mode(int mode) {
+    if (!_texture || !_texture2) return false;
+    SDL_ScaleMode sm = mode == 1 ? SDL_ScaleModeLinear : SDL_ScaleModeNearest;
+    SDL_SetTextureScaleMode(_texture.get(), sm);
+    SDL_SetTextureScaleMode(_texture2.get(), sm);
+    _crt_filter = CrtFilterType::autoselect;
+    _enable_crt = mode == 2;
+    _crt_effect.reset();
+    update_screen(true);
+    return true;
+}
+
 void SDLContext::web_push_scancode(int scancode, bool shift, bool ctrl) {
     auto code = sdl_keycode_map.get_bios_code(static_cast<SDL_Scancode>(scancode), shift, ctrl);
     if (code) {
@@ -783,6 +806,14 @@ EMSCRIPTEN_KEEPALIVE int web_get_rclick_mode(void) {
 
 EMSCRIPTEN_KEEPALIVE void web_push_key(int scancode, int shift, int ctrl) {
     get_sdl_global_context().web_push_scancode(scancode, shift != 0, ctrl != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE int web_set_canvas_size(int w, int h) {
+    return get_sdl_global_context().web_set_canvas_size(w, h) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int web_set_display_mode(int mode) {
+    return get_sdl_global_context().web_set_display_mode(mode) ? 1 : 0;
 }
 
 }
