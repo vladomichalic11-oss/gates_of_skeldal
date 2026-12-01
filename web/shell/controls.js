@@ -28,6 +28,7 @@ const CONTROLS = {
   esc:     { label: 'Esc', key: 41, group: 'Hra', name: 'Esc' },
   enter:   { label: 'Enter', key: 40, group: 'Hra', name: 'Enter' },
   save:    { label: 'Uložiť', key: 59, group: 'Hra', name: 'Uložiť hru (F2)' },
+  qsave:   { label: 'Rýchle', sub: 'uloženie', key: 62, group: 'Hra', name: 'Rýchle uloženie (F5, pozícia „auto“)', toast: 'Hra uložená (pozícia „auto“)' },
   load:    { label: 'Nahrať', key: 60, group: 'Hra', name: 'Nahrať hru (F3)' },
   setup:   { label: 'Nastav.', key: 58, group: 'Hra', name: 'Nastavenia hry (F1)' },
   kbd:     { label: '⌨', special: 'kbd', group: 'Hra', name: 'Klávesnica' },
@@ -56,7 +57,7 @@ const DEFAULT_LAYOUTS = {
     explore: [
       'rclick', 'action', 'inv', 'map', 'esc',
       'enter', 'save', 'load', 'kbd', 'display',
-      'join', 'split', _, _, _,
+      'join', 'split', 'qsave', _, _,
       _, _, _, _, _,
       _, 'turnL', 'fwd', 'turnR', _,
       _, 'left', 'back', 'right', _,
@@ -83,7 +84,7 @@ const DEFAULT_LAYOUTS = {
       'turnL', 'fwd', 'turnR',
       'left', 'back', 'right',
       _, _, _,
-      'kbd', _, 'display',
+      'kbd', 'qsave', 'display',
     ],
     battle: [
       // left 2x5
@@ -262,6 +263,7 @@ const Controls = {
       stop();
       el.classList.add('pressed');
       pushKey(c.key, false);
+      if (c.toast && Module._web_get_gesture_mode && Module._web_get_gesture_mode() === 1) toast(c.toast);
       if (c.repeat) {
         pointer = ev.pointerId;
         this.stopRepeat(pointer);

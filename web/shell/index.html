@@ -145,6 +145,7 @@
     position: fixed; left: 50%; top: calc(var(--st) + 64px); transform: translateX(-50%); z-index: 5;
     background: rgba(20,16,10,.92); border: 1px solid var(--line); color: var(--txt);
     padding: 8px 14px; border-radius: 10px; font-size: 14px; pointer-events: none;
+    max-width: 86vw; text-align: center; line-height: 1.35;
     opacity: 0; transition: opacity .25s;
   }
   #toast.show { opacity: 1; }
@@ -194,6 +195,7 @@
 
 <script src="filter.js?v=__BUILD__"></script>
 <script src="controls.js?v=__BUILD__"></script>
+<script src="gestures.js?v=__BUILD__"></script>
 <script src="app.js?v=__BUILD__"></script>
 </body>
 </html>

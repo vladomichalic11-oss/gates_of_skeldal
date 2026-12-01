@@ -386,6 +386,7 @@ async function startGame(blob) {
     window.addEventListener('pagehide', syncSaves);
 
     gameStarted = true;
+    Gestures.showHintOnce();
     Module.callMain(['-f', '/skeldal_web.ini']);
     whenDisplayReady();
   } catch (e) {
@@ -427,12 +428,12 @@ const MODE_HD = 3;
 let displayMode = Number(localStorage.getItem('skeldal.display') || 0) % DISPLAY_MODES.length;
 
 let toastTimer;
-function toast(text) {
+function toast(text, ms) {
   const t = $('toast');
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms || 1600);
 }
 
 // render at the real pixel resolution of the screen (in HD mode the game
@@ -484,6 +485,7 @@ function cycleDisplayMode() {
 
 function setupControls() {
   Controls.init();
+  Gestures.init();
 
   const input = $('kbd-input');
   const stop = (ev) => ev.stopPropagation();

@@ -2794,3 +2794,12 @@ void correct_level()
       for (j=0;;j++) if (h->exp>level_map[j]) h->level=j+2;else break;
       }
   }
+
+// touch screen support (web version): may swipe gestures be used now?
+// 0 = no (menus, inventory, dialogs, map...), 1 = exploring, 2 = battle
+int web_gesture_mode(void)
+  {
+  if (unwire_proc==unwire_main_functs && cur_mode==MD_GAME) return 1;
+  if (unwire_proc==unwire_programming || unwire_proc==unwire_jadro_souboje) return 2;
+  return 0;
+  }

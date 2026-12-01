@@ -767,8 +767,8 @@ void SDLContext::web_frame(void *arg) {
     }
 }
 
-// a left click at a point of the 640x480 game screen
-void SDLContext::web_inject_click(int gx, int gy) {
+// a click (1 = left, 3 = right) at a point of the 640x480 game screen
+void SDLContext::web_inject_click(int gx, int gy, int button) {
     if (!_window) return;
     SDL_Rect winrc = get_window_aspect_rect();
     SDL_Point w = to_window_point(winrc, SDL_Point{gx, gy});
@@ -778,7 +778,7 @@ void SDLContext::web_inject_click(int gx, int gy) {
     SDL_PushEvent(&e);
     e = {};
     e.type = SDL_MOUSEBUTTONDOWN;
-    e.button.button = SDL_BUTTON_LEFT; e.button.state = SDL_PRESSED;
+    e.button.button = (Uint8)(button == 3 ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT); e.button.state = SDL_PRESSED;
     e.button.x = w.x; e.button.y = w.y;
     SDL_PushEvent(&e);
     e.type = SDL_MOUSEBUTTONUP;

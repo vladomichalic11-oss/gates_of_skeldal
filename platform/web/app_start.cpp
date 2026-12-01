@@ -18,10 +18,21 @@
 extern "C" {
 extern char battle;
 int web_stat_points(void);
+int web_gesture_mode(void);
 void web_stat_plus_pos(int id, int *x, int *y);
 
 EMSCRIPTEN_KEEPALIVE int web_in_battle(void) {
     return battle ? 1 : 0;
+}
+
+// swipe gestures allowed? 0 no, 1 exploring, 2 battle
+EMSCRIPTEN_KEEPALIVE int web_get_gesture_mode(void) {
+    return web_gesture_mode();
+}
+
+// tap on the game screen (640x480 coordinates), button 1 = left, 3 = right
+EMSCRIPTEN_KEEPALIVE void web_tap(int x, int y, int button) {
+    get_sdl_global_context().web_inject_click(x, y, button);
 }
 
 // stats sheet: points left to distribute (0 = sheet not shown)
