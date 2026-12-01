@@ -1562,6 +1562,7 @@ void init_mobs(void);
 void refresh_mob_map(void);
 void respawn_mobs_on_enter(int party_sector);
 void respawn_after_map_state(int st);
+void respawn_read_storage(void);
 int mob_respawn_level(int mob_index);
 extern char mob_respawn_on_enter;
 char akce_moba_zac(TMOB *m);

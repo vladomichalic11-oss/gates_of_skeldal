@@ -165,6 +165,8 @@
   .best-bar > div { height: 100%; background: var(--gold); }
   .best-info { font-size: 12px; opacity: .75; }
   .best-empty { padding: 20px 0; opacity: .7; text-align: center; }
+  #diag { z-index: 30; }
+  #diag-log { font-size: 10px; line-height: 1.35; white-space: pre-wrap; word-break: break-all; opacity: .8; margin: 0; }
   .quest-desc { font-size: 13px; margin: 3px 0 2px; }
   .quest-done b { color: var(--gold); }
   .ach-count { font-size: 13px; opacity: .75; margin: 4px 0 8px; }
@@ -205,11 +207,24 @@
       <div class="ebtn" id="opt-restore">Obnoviť zo zálohy</div>
     </div>
     <div class="opt-note">Záloha uloží všetky pozície aj nastavenia do jedného súboru – ulož si ho do Súborov alebo iCloudu.</div>
+    <div class="opt-title">Problém s hrou</div>
+    <div class="opt-row"><div class="ebtn" id="opt-diag">Diagnostika (záznam hry)</div></div>
   </div>
 </div>
 <div id="bestiary" class="sheet hidden">
   <div class="picker-head"><b>Bestiár</b><div class="ebtn" id="bestiary-close">Zavrieť</div></div>
   <div class="sheet-body" id="bestiary-list"></div>
+</div>
+<div id="diag" class="sheet hidden">
+  <div class="picker-head"><b id="diag-title">Diagnostika</b><div class="ebtn" id="diag-close">Zavrieť</div></div>
+  <div class="sheet-body">
+    <div class="opt-note" id="diag-text"></div>
+    <div class="opt-row" style="margin:10px 0">
+      <div class="ebtn" id="diag-share">Poslať záznam</div>
+      <div class="ebtn" id="diag-restart">Reštartovať hru</div>
+    </div>
+    <pre id="diag-log"></pre>
+  </div>
 </div>
 <div id="quests" class="sheet hidden">
   <div class="picker-head"><b>Denné výzvy</b><div class="ebtn" id="quests-close">Zavrieť</div></div>

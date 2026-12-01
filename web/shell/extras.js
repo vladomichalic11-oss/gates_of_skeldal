@@ -64,6 +64,7 @@ const Options = (() => {
   function init() {
     document.getElementById('options-close').addEventListener('click', close);
     document.getElementById('opt-backup').addEventListener('click', () => Backup.backup());
+    document.getElementById('opt-diag').addEventListener('click', () => { close(); Diag.open(false); });
     document.getElementById('opt-restore').addEventListener('click', () => Backup.pickRestore((n) => {
       toast(`Záloha načítaná (${n} súborov). Pozície sa obnovia po reštarte appky – zavri ju a otvor znova.`, 6000);
     }));
@@ -570,6 +571,69 @@ const Quests = (() => {
     load();
     document.getElementById('quests-close').addEventListener('click', close);
     setInterval(poll, POLL_MS);
+  }
+  return { init, open, close };
+})();
+
+// ---------------------------------------------------------------- diagnostics
+
+const Diag = (() => {
+  const FREEZE_MS = 12000;
+  let lastBeat = -1, lastChange = 0, shown = false;
+
+  function cstr(ptr) {
+    const heap = Module.HEAPU8;
+    let end = ptr;
+    while (heap[end] !== 0 && end - ptr < 200000) end++;
+    try { return new TextDecoder('windows-1250').decode(heap.slice(ptr, end)); }
+    catch (e) { return new TextDecoder().decode(heap.slice(ptr, end)); }
+  }
+  function report() {
+    let log = '';
+    try { if (Module._web_get_log) log = cstr(Module._web_get_log()); } catch (e) { log = String(e); }
+    const build = document.getElementById('build').textContent;
+    return `Brány Skeldalu ${build}\n${new Date().toISOString()}\n${navigator.userAgent}\n\n${log.replace(/\r/g, '')}`;
+  }
+
+  function open(frozen) {
+    document.getElementById('diag-title').textContent = frozen ? 'Hra neodpovedá' : 'Diagnostika';
+    document.getElementById('diag-text').textContent = frozen
+      ? 'Hra už niekoľko sekúnd nereaguje. Pošli prosím záznam (tlačidlo nižšie) – podľa neho chybu nájdem. Potom hru reštartuj.'
+      : 'Záznam posledných krokov hry. Ak sa hra správa čudne, pošli ho – pomôže nájsť chybu.';
+    document.getElementById('diag-log').textContent = report();
+    document.getElementById('diag').classList.remove('hidden');
+  }
+  function close() { document.getElementById('diag').classList.add('hidden'); }
+
+  function share() {
+    const text = report();
+    const file = new File([text], 'skeldal-zaznam.txt', { type: 'text/plain' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Záznam – Brány Skeldalu' }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => toast('Záznam skopírovaný – vlož ho do správy')).catch(() => {});
+    }
+  }
+
+  // the game thread runs its event loop all the time; if its heartbeat
+  // stops while the page is visible, the game is stuck
+  function watch() {
+    if (!window.Module || !Module._web_get_heartbeat || !Module.HEAPU8) return;
+    if (document.visibilityState !== 'visible' || !document.getElementById('app').classList.contains('playing')) {
+      lastBeat = -1; return;
+    }
+    const beat = Module._web_get_heartbeat();
+    const now = Date.now();
+    if (beat !== lastBeat) { lastBeat = beat; lastChange = now; shown = false; return; }
+    if (!shown && now - lastChange > FREEZE_MS) { shown = true; open(true); }
+  }
+
+  function init() {
+    document.getElementById('diag-close').addEventListener('click', close);
+    document.getElementById('diag-share').addEventListener('click', share);
+    document.getElementById('diag-restart').addEventListener('click', () => location.reload());
+    document.addEventListener('visibilitychange', () => { lastBeat = -1; });
+    setInterval(watch, 2000);
   }
   return { init, open, close };
 })();

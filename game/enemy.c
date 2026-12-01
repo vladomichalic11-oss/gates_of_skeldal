@@ -28,6 +28,7 @@ int mob_is_elite(int i);
 static const void *elite_palette(TMOB *p, const void *base);
 static void respawn_mobs_tick(void);
 static void respawn_legacy_fix(void);
+void respawn_read_storage(void);
 static char mob_killed_legacy = 0;
 void mob_mark_killed(int i);
 extern char web_respawn_names[512];
@@ -2497,7 +2498,6 @@ static void elite_palette_reset(void);
 
 static void respawn_snapshot(void) {
   int i;
-  int32_t sz;
   for (i = 0; i < MAX_MOBS; i++) {
       mob_orig_valid[i] = (mobs[i].vlajky & MOB_LIVE) != 0;
       if (mob_orig_valid[i]) {
@@ -2507,6 +2507,15 @@ static void respawn_snapshot(void) {
           mob_orig[i] = mobs[i];
       }
   }
+  respawn_read_storage();
+  elite_palette_reset();
+  bestiary_build_json();
+  respawn_next_check = get_game_tick_count() + RESPAWN_STAY_INTERVAL_MS;
+}
+
+// respawn counters, elites and kills of the current map from the saved game
+void respawn_read_storage(void) {
+  int32_t sz;
   memset(mob_respawns, 0, sizeof(mob_respawns));
   memset(mob_elite, 0, sizeof(mob_elite));
   memset(mob_killed, 0, sizeof(mob_killed));
@@ -2524,9 +2533,6 @@ static void respawn_snapshot(void) {
       // count as killed, decided once the map state is loaded
       mob_killed_legacy = 1;
   }
-  elite_palette_reset();
-  bestiary_build_json();
-  respawn_next_check = get_game_tick_count() + RESPAWN_STAY_INTERVAL_MS;
 }
 
 int mob_is_elite(int i) {

@@ -477,8 +477,11 @@ void init_events()
 
 static char do_events_called=0;
 
+volatile uint32_t web_heartbeat = 0;   // the page checks that the game thread runs
+
 void do_events()
   {
+  web_heartbeat++;
   do_events_called=1;
   if (!q_is_mastertask()) task_sleep();
   else
@@ -502,6 +505,7 @@ void escape()
   exit_wait=0;
   do
      {
+     web_heartbeat++;
      send_message(E_WATCH);
      send_message(E_IDLE);
      if (do_events_called==0)  ShareCPU();
