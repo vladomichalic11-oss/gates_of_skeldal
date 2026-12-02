@@ -158,6 +158,7 @@ short material_create(int k) {
 // pictures and texts of materials in a loaded game follow the current version
 void materials_fixup_items(void) {
     int i;
+    smith_fix_descriptions();
     if (material_icon_base < 0) return;
     for (i = it_count_orgn; i < item_count; i++) {
         TITEM *t = glob_items + i;

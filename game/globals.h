@@ -1036,6 +1036,7 @@ void smith_poll(void);
 short smith_create_item(int base_id, int lvl);
 int smith_pick_item(int32_t lo, int32_t hi, unsigned seed);
 int smith_party_max_upgrade(int kind);
+void smith_fix_descriptions(void);
 // quest giver Elfir of the web version (elfir.c)
 int elfir_here(void);
 void elfir_door_bump(void);

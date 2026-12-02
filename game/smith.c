@@ -131,6 +131,54 @@ static short scale_special(short v, int lvl) {
     return (short)(v + add);
 }
 
+
+// the description of an upgraded item: the numbers of the original text
+// ("útok 7-9, mysl 8-12, obrana +2") replaced by the upgraded values
+static int read_num(const char *s, int *i) {
+    int v = 0;
+    while (s[*i] >= '0' && s[*i] <= '9') { v = v * 10 + (s[*i] - '0'); (*i)++; }
+    return v;
+}
+
+static void upgrade_text(const TITEM *base, const TITEM *up, char *out, int outsz) {
+    static const int pairs[3][2] = {{VLS_UTOK_L, VLS_UTOK_H}, {VLS_OBRAN_L, VLS_OBRAN_H}, {VLS_MGSIL_L, VLS_MGSIL_H}};
+    static const int singles[] = {VLS_SILA, VLS_SMAGIE, VLS_POHYB, VLS_OBRAT, VLS_MAXHIT, VLS_KONDIC, VLS_MAXMANA,
+                                  VLS_OHEN, VLS_VODA, VLS_ZEME, VLS_VZDUCH, VLS_MYSL, VLS_HPREG, VLS_MPREG, VLS_VPREG};
+    char buf[128];
+    const char *src = base->popis;
+    int i = 0, n = 0, k, len = (int)strnlen(src, sizeof(base->popis));
+    char tmp[sizeof(base->popis) + 1];
+    memcpy(tmp, src, len); tmp[len] = 0;
+    src = tmp;
+    while (src[i] && n < (int)sizeof(buf) - 16) {
+        if (src[i] >= '0' && src[i] <= '9') {
+            int start = i, a = read_num(src, &i), done = 0;
+            if (src[i] == '-' && src[i + 1] >= '0' && src[i + 1] <= '9') {
+                int j = i + 1, b = read_num(src, &j);
+                for (k = 0; k < 3 && !done; k++)
+                    if (base->zmeny[pairs[k][0]] == a && base->zmeny[pairs[k][1]] == b) {
+                        n += sprintf(buf + n, "%d-%d", up->zmeny[pairs[k][0]], up->zmeny[pairs[k][1]]);
+                        i = j; done = 1;
+                    }
+                if (!done) { memcpy(buf + n, src + start, j - start); n += j - start; i = j; }
+                continue;
+            }
+            if ((start > 0 && src[start - 1] == '+') || src[i] == '%') {
+                if (base->zmeny[VLS_OBRAN_L] == a && base->zmeny[VLS_OBRAN_H] == a) {
+                    n += sprintf(buf + n, "%d", up->zmeny[VLS_OBRAN_L]); done = 1;
+                }
+                for (k = 0; k < (int)(sizeof(singles) / sizeof(singles[0])) && !done; k++)
+                    if (base->zmeny[singles[k]] == a) { n += sprintf(buf + n, "%d", up->zmeny[singles[k]]); done = 1; }
+            }
+            if (!done) { memcpy(buf + n, src + start, i - start); n += i - start; }
+            continue;
+        }
+        buf[n++] = src[i++];
+    }
+    buf[n] = 0;
+    strcopy_n(out, buf, outsz);
+}
+
 // stats of the original item raised to the level
 static void upgraded_item(const TITEM *base, int base_id, int lvl, TITEM *out) {
     int i;
@@ -174,6 +222,7 @@ static void upgraded_item(const TITEM *base, int base_id, int lvl, TITEM *out) {
         snprintf(name, sizeof(name), "%.*s%s", room, base->jmeno, suffix);
         strcopy_n(out->jmeno, name, sizeof(out->jmeno));
     }
+    upgrade_text(base, out, out->popis, (int)sizeof(out->popis));
     out->flags &= ~ITF_FREE;
     out->rezerva[7] = (short)base_id;
     out->rezerva[8] = (short)lvl;
@@ -543,6 +592,18 @@ int smith_pick_item(int32_t lo, int32_t hi, unsigned seed) {
 }
 
 // highest upgrade of an item the party carries (kind: 0 any, 1 weapon, 2 armour)
+// upgraded items of an older save: their description follows their stats
+void smith_fix_descriptions(void) {
+    int i;
+    for (i = it_count_orgn; i < item_count; i++) {
+        TITEM *t = glob_items + i;
+        int b = t->rezerva[7];
+        if (t->rezerva[10] != UPGRADE_MAGIC || (t->flags & ITF_FREE)) continue;
+        if (b <= 0 || b > it_count_orgn) continue;
+        upgrade_text(glob_items + b - 1, t, t->popis, (int)sizeof(t->popis));
+    }
+}
+
 int smith_party_max_upgrade(int kind) {
     int i, j, best = 0;
     for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].lives) {

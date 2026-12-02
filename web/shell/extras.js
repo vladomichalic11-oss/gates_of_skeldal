@@ -489,14 +489,7 @@ const Quests = (() => {
     respawnSeq = seq;
     const [back, dead, close, never] = [1, 2, 3, 4].map((i) => dv.getInt32(p + 4 * i, true));
     const pl = (n, a, b, c) => n === 1 ? a : n < 5 ? b : c;
-    if (back) {
-      const counts = {};
-      if (Module._web_get_respawn_names) {
-        for (const n of readCString(Module._web_get_respawn_names()).split('\n')) if (n) counts[n] = (counts[n] || 0) + 1;
-      }
-      const list = Object.entries(counts).map(([n, c]) => c > 1 ? `${n} ×${c}` : n).join(', ');
-      toast(`⚔️ Na mapu sa ${pl(back, 'vrátila', 'vrátili', 'vrátilo')} ${back} ${pl(back, 'príšera', 'príšery', 'príšer')}` + (list ? `: ${list}` : ''), 5000);
-    }
+    if (back) toast(`⚔️ Na mapu sa ${pl(back, 'vrátila', 'vrátili', 'vrátilo')} ${back} ${pl(back, 'príšera', 'príšery', 'príšer')}`, 4000);
     else if (dead) toast(`Z ${dead} ${pl(dead, 'zabitej príšery', 'zabitých príšer', 'zabitých príšer')} sa tentoraz žiadna nevrátila` +
       (close ? ` (${close} pri vchode čaká na ďalší návrat)` : '') +
       (never ? ` · ${never} sa nevracia nikdy (bossovia, postavy)` : ''), 4500);
