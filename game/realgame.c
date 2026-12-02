@@ -1612,6 +1612,7 @@ void step_zoom(char smer)
   sect=viewsector;
   call_macro(sid,MC_EXIT);
   nopass=(map_sides[sid].flags & SD_PLAY_IMPS);
+  if (nopass && smer==0 && smith_here()) smith_door_bump();   // web: walking into the blacksmith's door
   if (nopass) call_macro(sid,MC_PASSFAIL);else call_macro(sid,MC_PASSSUC);
   if (cur_mode==MD_PRESUN)
      {

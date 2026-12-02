@@ -451,3 +451,8 @@ void smith_poll(void) {
 int web_smith_answer_seq(void) { return answer_seq; }
 const char *web_smith_json(void) { return json ? json : "{}"; }
 const unsigned char *web_smith_icons(void) { return icon_buf; }
+
+// the party walked into the blacksmith's door: the page opens his screen
+static volatile int door_bumps = 0;
+void smith_door_bump(void) { door_bumps = door_bumps + 1; }
+int web_smith_door_bumps(void) { return door_bumps; }

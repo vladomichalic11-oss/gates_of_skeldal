@@ -34,6 +34,7 @@ int web_smith_answer_seq(void);
 const char *web_smith_json(void);
 const unsigned char *web_smith_icons(void);
 int smith_here(void);
+int web_smith_door_bumps(void);
 extern char web_respawn_names[512];
 
 // bestiary page: JSON, names in windows-1250
@@ -67,6 +68,7 @@ EMSCRIPTEN_KEEPALIVE int web_smith_seq(void) { return web_smith_answer_seq(); }
 EMSCRIPTEN_KEEPALIVE const char *web_smith_text(void) { return web_smith_json(); }
 EMSCRIPTEN_KEEPALIVE const unsigned char *web_smith_icon_data(void) { return web_smith_icons(); }
 EMSCRIPTEN_KEEPALIVE int web_smith_here(void) { return smith_here(); }
+EMSCRIPTEN_KEEPALIVE int web_smith_bumps(void) { return web_smith_door_bumps(); }
 EMSCRIPTEN_KEEPALIVE int web_get_party_level(void) {
     return web_party_level();
 }

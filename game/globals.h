@@ -1029,6 +1029,7 @@ int material_merge_list(short *inv, int inv_size, short *list);
 int item_base_id(int item);
 int item_upgrade_level(int item);
 int smith_here(void);
+void smith_door_bump(void);
 void smith_poll(void);
 short create_unique_item(const TITEM *it);//vytvari jedinecnou vec pro hru (jako duplikat niceho :-))
 int calculate_weight(THUMAN *p);
