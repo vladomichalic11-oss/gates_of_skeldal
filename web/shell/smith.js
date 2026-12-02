@@ -210,23 +210,18 @@ const Smith = (() => {
   }
   function close() { document.getElementById('smith').classList.add('hidden'); }
 
-  // the button appears while the party stands at the blacksmith's door
+  // walking into the blacksmith's door opens his screen
   let bumps = -1;
   function watch() {
-    const btn = document.getElementById('smithbtn');
     if (window.Module && Module._web_smith_bumps) {
       const b = Module._web_smith_bumps();
       if (bumps >= 0 && b !== bumps && document.getElementById('smith').classList.contains('hidden')) open();
       bumps = b;
     }
-    const here = !!(window.Module && Module._web_smith_here &&
-      document.getElementById('app').classList.contains('playing') && Module._web_smith_here());
-    btn.classList.toggle('hidden', !here || !document.getElementById('smith').classList.contains('hidden'));
   }
 
   function init() {
     document.getElementById('smith-close').addEventListener('click', close);
-    document.getElementById('smithbtn').addEventListener('click', open);
     setInterval(watch, 250);
   }
   return { init, open, close };

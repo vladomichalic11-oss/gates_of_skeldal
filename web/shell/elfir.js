@@ -711,23 +711,18 @@ const Elfir = (() => {
     return box;
   }
 
-  // the button appears at Elfir's door, walking into it opens his screen
+  // walking into Elfir's door opens his screen
   let bumps = -1;
   function watch() {
-    const btn = document.getElementById('elfirbtn');
-    const playing = document.getElementById('app').classList.contains('playing');
     if (ready() && Module._web_elfir_bumps) {
       const b = Module._web_elfir_bumps();
       if (bumps >= 0 && b !== bumps && !isOpen()) open();
       bumps = b;
     }
-    const here = playing && ready() && Module._web_elfir_at_door();
-    btn.classList.toggle('hidden', !here || isOpen());
   }
 
   function init() {
     document.getElementById('elfir-close').addEventListener('click', close);
-    document.getElementById('elfirbtn').addEventListener('click', open);
     setInterval(watch, 250);
     setInterval(() => { poll().catch(() => { busy = false; }); }, 1000);
   }

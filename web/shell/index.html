@@ -173,11 +173,6 @@
   .ach-row.done b { color: var(--gold); }
   .ach-icon { font-size: 24px; width: 30px; text-align: center; }
   .ach-desc { font-size: 12px; opacity: .8; margin-top: 2px; }
-  #smithbtn {
-    position: fixed; left: 50%; top: calc(var(--st) + 110px); transform: translateX(-50%); z-index: 6;
-    background: #b8892f; color: #000; font-weight: 800; font-size: 18px; padding: 12px 22px;
-    border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.6); cursor: pointer;
-  }
   #smith { max-height: 92dvh; }
   #smith .picker-head span { color: var(--gold); font-weight: 700; margin-left: auto; margin-right: 12px; }
   #smith-pic { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; max-height: 26dvh; object-fit: cover; }
@@ -185,11 +180,6 @@
   .smat { display: flex; align-items: center; gap: 3px; font-size: 12px; background: #211a10; border-radius: 8px; padding: 2px 6px 2px 2px; }
   .smat canvas { width: 22px; height: 27px; }
   .smat.zero { opacity: .35; }
-  #elfirbtn {
-    position: fixed; left: 50%; top: calc(var(--st) + 110px); transform: translateX(-50%); z-index: 6;
-    background: #4f6b2c; color: #f3e6c4; font-weight: 800; font-size: 18px; padding: 12px 22px;
-    border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.6); cursor: pointer;
-  }
   #elfir { max-height: 92dvh; }
   #elfir .picker-head span { color: var(--gold); font-weight: 700; margin-left: auto; margin-right: 12px; font-size: 13px; }
   #elfir-pic { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; max-height: 26dvh; object-fit: cover; object-position: 50% 30%; }
@@ -252,7 +242,6 @@
   <div class="picker-head"><b>Bestiár</b><div class="ebtn" id="bestiary-close">Zavrieť</div></div>
   <div class="sheet-body" id="bestiary-list"></div>
 </div>
-<div id="smithbtn" class="hidden">🔨 Kováč</div>
 <div id="smith" class="sheet hidden">
   <div class="picker-head"><b>Kováč</b><span id="smith-money"></span><div class="ebtn" id="smith-close">Zavrieť</div></div>
   <div class="sheet-body" id="smith-body">
@@ -261,7 +250,6 @@
     <div id="smith-list"></div>
   </div>
 </div>
-<div id="elfirbtn" class="hidden">🧝 Elfir</div>
 <div id="elfir" class="sheet hidden">
   <div class="picker-head"><b>Elfir</b><span id="elfir-rank"></span><div class="ebtn" id="elfir-close">Zavrieť</div></div>
   <div class="sheet-body">
