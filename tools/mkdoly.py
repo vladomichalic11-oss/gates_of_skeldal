@@ -113,6 +113,53 @@ def wall_texture(k, d):
     if r < (0.10 if l < 0 else 0.04): return T_ORE
     return T_TIMBER if r < 0.55 else T_ROCK
 
+# ------------------------------------------------------------------ decorations (tools/mkdolydeco.py)
+T_LAMP, T_TORCH, T_RACK, T_CART, T_BARRELS, T_RUBBLE, T_SKELETON = 12, 13, 14, 15, 16, 17, 18
+ROOMS = [   # layer, x0, y0, x1, y1, what goes on its walls
+    (0, 1, 1, 4, 3, [T_LAMP]),                                            # entrance shaft
+    (0, 1, 6, 4, 8, [T_RACK, T_BARRELS, T_LAMP]),                          # guard room
+    (0, 10, 1, 14, 3, [T_BARRELS, T_BARRELS, T_RACK, T_LAMP]),            # store
+    (0, 16, 4, 21, 8, [T_RUBBLE, T_LAMP, T_TORCH, T_SKELETON]),           # flooded hall
+    (0, 1, 13, 5, 17, [T_RACK, T_RACK, T_BARRELS, T_CART, T_LAMP, T_LAMP]),  # workshop
+    (0, 8, 13, 10, 16, [T_BARRELS, T_SKELETON, T_LAMP]),                  # quarters
+    (0, 21, 13, 24, 16, [T_RUBBLE, T_SKELETON, T_TORCH]),                 # small cave
+    (-1, 2, 2, 5, 5, [T_BARRELS, T_RACK, T_LAMP]),
+    (-1, 8, 2, 16, 6, [T_CART, T_CART, T_CART, T_LAMP, T_LAMP, T_RUBBLE]),   # ore hall
+    (-1, 19, 2, 24, 5, [T_BARRELS, T_RACK, T_LAMP, T_TORCH]),             # steward's office
+    (-1, 2, 12, 8, 17, [T_SKELETON, T_SKELETON, T_RUBBLE, T_TORCH, T_TORCH]),  # the guardian's hall
+    (-1, 17, 12, 24, 17, [T_SKELETON, T_RUBBLE, T_RUBBLE, T_TORCH]),      # crystal nest
+]
+deco_rng = random.Random(11)
+decor = {}                                       # (cell, dir) -> texture
+
+def plain_wall(k, d):
+    l, x, y = k
+    nb = (l, x + DIRS[d][0], y + DIRS[d][1])
+    if nb in cells or (k, d) in doors or (k == start and d == 3): return False
+    opens = [walkable((l, x + dx, y + dy)) for dx, dy in DIRS]
+    return not (sum(opens) == 1 and opens[(d + 2) & 3])                  # not the end of a dead end
+
+def in_room(k):
+    return any(k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1 for l, x0, y0, x1, y1, _ in ROOMS)
+
+for l, x0, y0, x1, y1, what in ROOMS:
+    cand = [(k, d) for k in cells if k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1 and walkable(k)
+            for d in range(4) if plain_wall(k, d)]
+    deco_rng.shuffle(cand)
+    used = set()
+    for t in what:
+        for k, d in cand:
+            if (k, d) in decor or k in used: continue
+            decor[(k, d)] = t; used.add(k); break
+# corridors: now and then a lamp or a torch, not two close together
+lit = []
+for k in sorted(cells, key=lambda k: num[k]):
+    if not walkable(k) or in_room(k): continue
+    if any(abs(k[1] - o[1]) + abs(k[2] - o[2]) < 4 and k[0] == o[0] for o in lit): continue
+    ds = [d for d in range(4) if plain_wall(k, d)]
+    if ds and deco_rng.random() < 0.22:
+        decor[(k, deco_rng.choice(ds))] = deco_rng.choice([T_LAMP, T_TORCH]); lit.append(k)
+
 def side(s, d, prim, flags, obl=0):
     struct.pack_into('<BBBBHbbIBBBB', sides, (s * 4 + d) * 16, prim, 0, obl, 0, 0, 0, 0, flags, 0, 0, 0, 0)
 
@@ -150,7 +197,8 @@ for k, ch in cells.items():
             elif walkable(nb):
                 nxt[d] = num[nb]; side(s, d, T_ROCK, OPEN)
             else:
-                side(s, d, wall_texture(k, d), WALL)
+                t = wall_texture(k, d)
+                side(s, d, decor.get((k, d), t), WALL)
     struct.pack_into('<BBBBBB4HH', sect, s * 16, 1, 1, 17, stype, 0, stag, *nxt, tag)
 
 # ------------------------------------------------------------------ monsters
@@ -183,9 +231,11 @@ glob[72:102] = (name + bytes(30))[:30]
 
 def names(lst): return b''.join(n.encode() + b'\0' for n in lst)
 MAIN = ['DOLYW01A.PCX', 'DOLYW02A.PCX', 'DOLYW03A.PCX', 'DOLYW04A.PCX', 'DOLYS01A.PCX', 'DOLYS01A.PCX',
-        'DOLYD0A.PCX', 'DOLYD1A.PCX', 'DOLYD2A.PCX', 'DOLYD3A.PCX', 'DOLYX01A.PCX']
+        'DOLYD0A.PCX', 'DOLYD1A.PCX', 'DOLYD2A.PCX', 'DOLYD3A.PCX', 'DOLYX01A.PCX'] + \
+       ['DOLYE%02dA.PCX' % i for i in range(1, 8)]
 SIDE = ['DOLYW01B.PCX', 'DOLYW02B.PCX', 'DOLYW03B.PCX', 'DOLYW04B.PCX', 'DOLYS01B.PCX', 'DOLYS01B.PCX',
-        'DOLYD0B.PCX', 'DOLYD1B.PCX', 'DOLYD2B.PCX', 'DOLYD3B.PCX', 'DOLYX01B.PCX']
+        'DOLYD0B.PCX', 'DOLYD1B.PCX', 'DOLYD2B.PCX', 'DOLYD3B.PCX', 'DOLYX01B.PCX'] + \
+       ['DOLYE%02dB.PCX' % i for i in range(1, 8)]
 secs = [(0x800A, bytes(glob)), (0x8001, bytes(sides)), (0x8002, bytes(sect)), (0x8009, bytes(coords)),
         (0x8003, names(MAIN)), (0x8004, names(SIDE)), (0x8005, names(SIDE)),
         (0x8006, names(['DOLYC01A.PCX', 'DOLYC01B.PCX'])), (0x8007, names(['DOLYF01A.PCX', 'DOLYF01B.PCX'])),
@@ -205,5 +255,6 @@ for t, d in secs:
     out += b'<BLOCK>\0' + struct.pack('<iii', t, len(d), len(out) + 20 + len(d)) + d
 open(OUT + '/DOLY.MAP', 'wb').write(out)
 open(OUT + '/DOLY.TXT', 'wb').write(b'0 track10.mus track01.mus\n-1\n')
+print('decorations', collections.Counter(decor.values()))
 print('sectors', N - 1, 'start', num[start], 'dir', s_dir, 'stairs', num[dk], num[uk],
       'monsters', len(mobs) // 4, 'bytes', len(out))
