@@ -1299,6 +1299,10 @@ void draw_enemy(DRW_ENEMY *drw)
         char s[25];
 
         int ly = y + SCREEN_OFFLINE - last_scale * 5 / 6;
+        // a big monster close by: its label would be above the screen
+        // (drawing there writes outside the screen buffer)
+        if (ly < SCREEN_OFFLINE + 14) ly = SCREEN_OFFLINE + 14;
+        if (ly > SCREEN_OFFLINE + 340) ly = SCREEN_OFFLINE + 340;
         RedirectScreenBufferSecond();
         if (drw->elite) sprintf(s, "ELITA LV%d %d", drw->level, drw->num);
         else if (drw->level > 1) sprintf(s, "LV%d %d", drw->level, drw->num);
