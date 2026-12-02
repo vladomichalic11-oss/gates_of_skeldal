@@ -119,3 +119,10 @@ int doly_roll_loot(const char *name, int elite, short *out, int max) {
     if (n) SEND_LOG("(DOLY) Loot of '%s': %d items", name, n);
     return n;
 }
+
+// actions of a monster in a round of battle: the cursed miner swings his
+// pickaxe once or twice, at random
+int doly_mob_actions(const char *name, int ap) {
+    if (strcmp(name, doly_loot[0].name) == 0) return 1 + rnd(2);
+    return ap;
+}

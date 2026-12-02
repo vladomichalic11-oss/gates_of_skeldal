@@ -97,6 +97,7 @@ void materials_install_icons(void) {
         web_copy_file("/webassets/doly/DOLY.MAP", gpathtable[SR_MAP], "DOLY.MAP");
         web_copy_file("/webassets/doly/DOLY.TXT", gpathtable[SR_MAP], "DOLY.TXT");
         web_copy_dir("/webassets/doly/mobs", gpathtable[SR_ENEMIES]);   // the mine's monsters
+        web_copy_dir("/webassets/doly/sounds", gpathtable[SR_ZVUKY]);   // and their own sounds
         web_copy_file("/webassets/globmap/ROVMAP21.PCX", gpathtable[SR_DIALOGS], "ROVMAP21.PCX");   // its label on the global map
         {
             static const char *tex[] = {"DOLYW01A", "DOLYW01B", "DOLYW02A", "DOLYW02B", "DOLYW03A", "DOLYW03B",

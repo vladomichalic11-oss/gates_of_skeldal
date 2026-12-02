@@ -192,6 +192,11 @@ secs = [(0x800A, bytes(glob)), (0x8001, bytes(sides)), (0x8002, bytes(sect)), (0
         (0x8008, tpl[0x8008]), (0x800B, tpl[0x800B])]
 secs.append((0x800D, b'\0\0\0\0'))        # no scripts yet (the engine needs the table)
 secs.append((0x800C, bytes(items)))
+# sound list of the map: the list of the game (SOUND.DAT) and the mod's own sounds after it
+snd = open(MAPS + '/SOUND.DAT', 'rb').read()
+snd_names = snd[4:].split(b'\0')[:struct.unpack_from('<i', snd, 0)[0]]
+snd_names += [b'HOR_ATT0.WAV']                                    # 74: the cursed miner's pickaxe
+secs.append((0x8012, b''.join(n + b'\0' for n in snd_names)))
 secs.append((0x8011, open(OUT + '/DOLYMOBS.BIN', 'rb').read()))   # monster templates of the map
 secs.append((0x800F, bytes(mobs)))
 secs.append((0x8000, b'\0\0\0\0'))

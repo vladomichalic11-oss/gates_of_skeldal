@@ -646,7 +646,7 @@ void zacatek_kola()
   autostart_round=0;
   for(i=0;i<MAX_MOBS;i++) if (mobs[i].vlajky & MOB_LIVE)
            {
-           mobs[i].actions=get_ap(mobs[i].vlastnosti);
+           mobs[i].actions=doly_mob_actions(mobs[i].name, get_ap(mobs[i].vlastnosti));
            mobs[i].walk_data=0;
            }
   memset(plr_switcher,0,sizeof(plr_switcher));
