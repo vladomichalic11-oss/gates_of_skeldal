@@ -189,6 +189,7 @@ secs = [(0x800A, bytes(glob)), (0x8001, bytes(sides)), (0x8002, bytes(sect)), (0
         (0x8008, tpl[0x8008]), (0x800B, tpl[0x800B])]
 secs.append((0x800D, b'\0\0\0\0'))        # no scripts yet (the engine needs the table)
 secs.append((0x800C, bytes(items)))
+secs.append((0x8011, open(OUT + '/DOLYMOBS.BIN', 'rb').read()))   # monster templates of the map
 secs.append((0x800F, bytes(mobs)))
 secs.append((0x8000, b'\0\0\0\0'))
 out = bytearray()

@@ -59,6 +59,7 @@ static int material_lib_index = -1;    // number of our IKONYnn.LIB
 
 #ifdef __EMSCRIPTEN__
 int web_copy_file(const char *src, const char *dst_dir, const char *dst_name);
+int web_copy_dir(const char *src_dir, const char *dst_dir);
 #endif
 
 // called from load_items() before the icon libraries are registered
@@ -86,6 +87,7 @@ void materials_install_icons(void) {
         // Zapomenuté doly
         web_copy_file("/webassets/doly/DOLY.MAP", gpathtable[SR_MAP], "DOLY.MAP");
         web_copy_file("/webassets/doly/DOLY.TXT", gpathtable[SR_MAP], "DOLY.TXT");
+        web_copy_dir("/webassets/doly/mobs", gpathtable[SR_ENEMIES]);   // the mine's monsters
         {
             static const char *tex[] = {"DOLYW01A", "DOLYW01B", "DOLYW02A", "DOLYW02B", "DOLYW03A", "DOLYW03B",
                 "DOLYW04A", "DOLYW04B", "DOLYF01A", "DOLYF01B", "DOLYC01A", "DOLYC01B", "DOLYVA", "DOLYVB", "DOLYS01A", "DOLYS01B",

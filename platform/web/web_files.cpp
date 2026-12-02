@@ -36,3 +36,18 @@ extern "C" int web_copy_file(const char *src, const char *dst_dir, const char *d
     fs::copy_file(src, dir / dst_name, fs::copy_options::overwrite_existing, ec);
     return ec ? 0 : 1;
 }
+
+// copies all files of a folder (not its subfolders); returns how many
+extern "C" int web_copy_dir(const char *src_dir, const char *dst_dir) {
+    std::error_code ec;
+    fs::path dir = resolve_dir(fs::path(dst_dir));
+    int n = 0;
+    fs::create_directories(dir, ec);
+    for (fs::directory_iterator it(src_dir, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code e2;
+        if (!it->is_regular_file(e2)) continue;
+        fs::copy_file(it->path(), dir / it->path().filename(), fs::copy_options::overwrite_existing, e2);
+        if (!e2) n++;
+    }
+    return n;
+}
