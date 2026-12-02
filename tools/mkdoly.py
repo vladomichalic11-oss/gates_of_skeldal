@@ -1,6 +1,6 @@
 # Builds the map Zapomenuté doly (DOLY.MAP + DOLY.TXT) from tools/doly_layout.txt.
-# Textures, floor, ceiling and arches are taken from the Orc cave (SKRETI.MAP)
-# of the player's game data; the map refers to them only by their names.
+# Walls, stairs, floor and ceiling are the mod's own (tools/mkdolytex.py); the
+# settings of the map come from the Orc cave (SKRETI.MAP).
 #   python3 tools/mkdoly.py <game MAPS dir> <output dir>
 import sys, struct, random, collections
 from collections import deque
@@ -89,6 +89,15 @@ sect = bytearray(16 * N)
 sides = bytearray(64 * N)
 coords = bytearray(8 * N)
 
+T_TIMBER, T_ROCK, T_ORE, T_CAVEIN, T_DOWN, T_UP = 1, 2, 3, 4, 5, 6
+def wall_texture(k, d):
+    l, x, y = k
+    opens = [walkable((l, x + dx, y + dy)) for dx, dy in DIRS]
+    if sum(opens) == 1 and opens[(d + 2) & 3]: return T_CAVEIN     # the end of a dead end
+    r = random.random()
+    if r < (0.10 if l < 0 else 0.04): return T_ORE
+    return T_TIMBER if r < 0.55 else T_ROCK
+
 def side(s, d, prim, flags, obl=0):
     struct.pack_into('<BBBBHbbIBBBB', sides, (s * 4 + d) * 16, prim, 0, obl, 0, 0, 0, 0, flags, 0, 0, 0, 0)
 
@@ -106,20 +115,20 @@ for k, ch in cells.items():
         for d in range(4):
             if d == (d_dir if ch == 'D' else u_dir):
                 nb = d_floor if ch == 'D' else u_floor
-                nxt[d] = num[nb]; side(s, d, 1, OPEN)
+                nxt[d] = num[nb]; side(s, d, T_ROCK, OPEN)
             else:
-                side(s, d, random.choice((1, 2)), WALL)
+                side(s, d, T_ROCK, WALL)
     else:
         for d, (dx, dy) in enumerate(DIRS):
             nb = (l, x + dx, y + dy)
             if nb == dk:
-                nxt[d] = num[nb]; side(s, d, 14, 0x1fc00281)          # stairs going down
+                nxt[d] = num[nb]; side(s, d, T_DOWN, 0x1fc00281)      # stairs going down
             elif nb == uk:
-                nxt[d] = num[nb]; side(s, d, 13, 0x1fc0029d)          # stairs going up
+                nxt[d] = num[nb]; side(s, d, T_UP, 0x1fc0029d)        # stairs going up
             elif walkable(nb):
-                nxt[d] = num[nb]; side(s, d, random.choice((1, 2)), OPEN, 1 if random.random() < 0.55 else 0)
+                nxt[d] = num[nb]; side(s, d, T_ROCK, OPEN)
             else:
-                side(s, d, random.choice((1, 2)), WALL)
+                side(s, d, wall_texture(k, d), WALL)
     struct.pack_into('<BBBBBB4HH', sect, s * 16, 1, 1, 17, stype, 0, stag, *nxt, tag)
 
 # ------------------------------------------------------------------ monsters
@@ -136,9 +145,13 @@ struct.pack_into('<ii', glob, 64, num[start], s_dir)         # start_sector, dir
 name = kam('Zapomenuté doly')
 glob[72:102] = (name + bytes(30))[:30]
 
-secs = [(0x800A, bytes(glob)), (0x8001, bytes(sides)), (0x8002, bytes(sect)), (0x8009, bytes(coords))]
-for t in (0x8003, 0x8004, 0x8005, 0x8006, 0x8007, 0x8008, 0x800B):
-    secs.append((t, tpl[t]))
+def names(lst): return b''.join(n.encode() + b'\0' for n in lst)
+MAIN = ['DOLYW01A.PCX', 'DOLYW02A.PCX', 'DOLYW03A.PCX', 'DOLYW04A.PCX', 'DOLYS01A.PCX', 'DOLYS01A.PCX']
+SIDE = ['DOLYW01B.PCX', 'DOLYW02B.PCX', 'DOLYW03B.PCX', 'DOLYW04B.PCX', 'DOLYS01B.PCX', 'DOLYS01B.PCX']
+secs = [(0x800A, bytes(glob)), (0x8001, bytes(sides)), (0x8002, bytes(sect)), (0x8009, bytes(coords)),
+        (0x8003, names(MAIN)), (0x8004, names(SIDE)), (0x8005, names(SIDE)),
+        (0x8006, names(['DOLYC01A.PCX', 'DOLYC01B.PCX'])), (0x8007, names(['DOLYF01A.PCX', 'DOLYF01B.PCX'])),
+        (0x8008, tpl[0x8008]), (0x800B, tpl[0x800B])]
 secs.append((0x800D, b'\0\0\0\0'))        # no scripts yet (the engine needs the table)
 secs.append((0x800F, bytes(mobs)))
 secs.append((0x8000, b'\0\0\0\0'))

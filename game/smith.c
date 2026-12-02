@@ -515,12 +515,14 @@ int web_smith_door_bumps(void) { return door_bumps; }
  * ------------------------------------------------------------------------ */
 
 static struct {
+    const char *map;
     int sector, dir;
     const char *front, *side;
     int index;                         // 1-based number of the texture, 0 = none
 } houses[] = {
-    {SMITH_SECTOR, SMITH_DIR, "KOVACA.PCX", "KOVACB.PCX", 0},
-    {697, 2, "ELFIRA.PCX", "ELFIRB.PCX", 0},
+    {SMITH_MAP, SMITH_SECTOR, SMITH_DIR, "KOVACA.PCX", "KOVACB.PCX", 0},
+    {SMITH_MAP, 697, 2, "ELFIRA.PCX", "ELFIRB.PCX", 0},
+    {"PLANE.MAP", 596, 1, "DOLYVA.PCX", "DOLYVB.PCX", 0},     // the way into Zapomenuté doly
 };
 #define HOUSE_COUNT ((int)(sizeof(houses)/sizeof(houses[0])))
 
@@ -528,12 +530,13 @@ static struct {
 void *smith_extend_textures(const char *map, void *names, int32_t *size, int side) {
     char *n = (char *)names;
     int i;
-    if (map == NULL || istrcmp(map, SMITH_MAP) != 0) return names;
+    if (map == NULL) return names;
     for (i = 0; i < HOUSE_COUNT; i++) {
         const char *name = side ? houses[i].side : houses[i].front;
         size_t len = strlen(name) + 1;
         char *end, *p, *m;
         int count = 0;
+        if (istrcmp(map, houses[i].map) != 0) continue;
         if (!test_file_exist(SR_GRAFIKA, (char *)houses[i].front) ||
             !test_file_exist(SR_GRAFIKA, (char *)houses[i].side)) { houses[i].index = 0; continue; }
         m = (char *)realloc(n, *size + len);
@@ -549,9 +552,10 @@ void *smith_extend_textures(const char *map, void *names, int32_t *size, int sid
 
 void smith_patch_wall(void) {
     int i;
-    if (level_fname == NULL || istrcmp(level_fname, SMITH_MAP) != 0) return;
+    if (level_fname == NULL) return;
     for (i = 0; i < HOUSE_COUNT; i++) {
         TSTENA *w;
+        if (istrcmp(level_fname, houses[i].map) != 0) continue;
         if (!houses[i].index || houses[i].sector >= mapsize) continue;
         w = map_sides + houses[i].sector * 4 + houses[i].dir;
         w->prim = (uint8_t)houses[i].index;
