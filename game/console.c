@@ -563,6 +563,21 @@ static int process_with_params(const char *cmd, const char *args) {
         if (v > 0) timerspeed_val = v;
         return v > 0;
     }
+    if (istrcmp(cmd, "give") == 0) {           // web: "give i18" / "give x3" into the first hero's backpack
+        char *end;
+        unsigned long n = strtoul(args+1, &end, 10);
+        short list[2] = {0, 0};
+        int i;
+        if (*end != 0) return 0;
+        if (args[0] == 'x') list[0] = material_create((int)n);
+        else if (args[0] == 'i' && n < (unsigned long)item_count) list[0] = (short)(n + 1);
+        if (!list[0]) return 0;
+        for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].sektor == viewsector) {
+            put_item_to_inv(postavy + i, list);
+            return 1;
+        }
+        return 0;
+    }
     if (istrcmp(cmd, "add-money") == 0) {      // web: "add-money 500"
         long m = strtol(args, NULL, 10);
         if (m <= 0 || m > 1000000) return 0;
