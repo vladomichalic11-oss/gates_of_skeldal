@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from texlib import indexed, write_pcx, side_from_front
+from texlib import indexed, write_pcx, side_from_front, cut
 
 OUT = sys.argv[1]
 U = '/mnt/user-data/uploads/'
@@ -19,25 +19,6 @@ def wall(n):
     """the wall as in mkdolytex.py: upright 500x320"""
     im = Image.open(U + WALLS[n] + '-image.png').convert('RGB')
     return im.crop((0, 8, im.width, im.height - 8)).resize((500, 320), Image.LANCZOS)
-
-def cut(path):
-    """RGBA of the object: magenta around it (and in its holes) removed"""
-    a = np.asarray(Image.open(path).convert('RGB')).astype(int)
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    mag = (r > 170) & (b > 170) & (g < 100)
-    lab, n = ndimage.label(mag)
-    border = set(lab[0, :]) | set(lab[-1, :]) | set(lab[:, 0]) | set(lab[:, -1]); border.discard(0)
-    bg = np.isin(lab, list(border)) | ((r > 225) & (b > 225) & (g < 45))
-    near = ndimage.binary_dilation(bg, iterations=3) & ~bg
-    fringe = near & (r - g > 60) & (b - g > 60)            # pink edge pixels: towards the dark outline
-    rgb = a.copy(); rgb[fringe] = (rgb[fringe] * 0.3).astype(int)
-    alpha = np.where(bg, 0, 255).astype(np.uint8)
-    lab, n = ndimage.label(alpha > 0)
-    sizes = ndimage.sum(alpha > 0, lab, range(1, n + 1))
-    alpha = np.where(np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s > 150]), 255, 0).astype(np.uint8)
-    img = Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), alpha]), 'RGBA')
-    ys, xs = np.where(alpha > 0)
-    return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 def glow(base, cx, cy, radius, strength):
     """warm light of a flame on the wall"""

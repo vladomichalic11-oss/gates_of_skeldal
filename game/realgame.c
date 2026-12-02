@@ -433,6 +433,7 @@ int load_map(const char *filename)
   mob_respawn_on_enter=0;
   doNotLoadMapState=0;
   elfir_sync();   // web: quests of Elfir follow the loaded game
+  deco_load(filename);   // web: things standing in the sectors of the mod's maps
   current_map_hash = fnv1a_hash(filename);
   const char * hash_str = map_hash_to_string(current_map_hash);
   temp_storage_store(hash_str, filename, strlen(filename));

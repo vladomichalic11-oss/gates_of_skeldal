@@ -96,6 +96,8 @@ void materials_install_icons(void) {
         // Zapomenuté doly
         web_copy_file("/webassets/doly/DOLY.MAP", gpathtable[SR_MAP], "DOLY.MAP");
         web_copy_file("/webassets/doly/DOLY.TXT", gpathtable[SR_MAP], "DOLY.TXT");
+        web_copy_file("/webassets/doly/DOLY.DEC", gpathtable[SR_MAP], "DOLY.DEC");   // things in its rooms
+        web_copy_dir("/webassets/doly/deco", gpathtable[SR_ENEMIES]);
         web_copy_dir("/webassets/doly/mobs", gpathtable[SR_ENEMIES]);   // the mine's monsters
         web_copy_dir("/webassets/doly/sounds", gpathtable[SR_ZVUKY]);   // and their own sounds
         web_copy_file("/webassets/globmap/ROVMAP21.PCX", gpathtable[SR_DIALOGS], "ROVMAP21.PCX");   // its label on the global map
@@ -213,11 +215,19 @@ int material_for_monster(const char *name) {
 }
 
 // roll for a drop when a monster dies; elites always drop
-short material_roll_drop(const char *name, int elite) {
+#define MATERIAL_CHANCE_BONUS 15   // percent points added to every chance of the table
+#define MATERIAL_DOUBLE_CHANCE 5   // percent: a second piece
+
+// the material of a killed monster; *extra gets a second piece now and then (or 0)
+short material_roll_drop(const char *name, int elite, short *extra) {
     int k = material_for_monster(name);
+    int chance;
+    if (extra) *extra = 0;
     if (k < 0 || material_icon_base < 0) return 0;
-    if (!elite && rnd(100) >= materials[k].chance) return 0;
-    SEND_LOG("(MATERIALS) Drop: %d from '%s'", k, name);
+    chance = materials[k].chance + MATERIAL_CHANCE_BONUS;
+    if (!elite && rnd(100) >= chance) return 0;
+    if (extra && rnd(100) < MATERIAL_DOUBLE_CHANCE) *extra = material_create(k);
+    SEND_LOG("(MATERIALS) Drop: %d from '%s'%s", k, name, extra && *extra ? " (two)" : "");
     return material_create(k);
 }
 

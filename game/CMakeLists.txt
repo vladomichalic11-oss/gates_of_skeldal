@@ -21,6 +21,7 @@ materials.c
 smith.c
 elfir.c
 doly.c
+deco.c
 clk_map.c
 dialogy.c
 dump.cpp

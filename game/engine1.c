@@ -1141,6 +1141,31 @@ void draw_placed_texture(const short *txtr,int celx,int cely,int posx,int posy,i
 
 }
 
+/* web: a thing standing in a sector (game/deco.c) - in perspective like a
+ * monster: bottom at the height posz (0 = floor, CTVR = ceiling), centred
+ * at posx, clipped by the walls (set_lclip_rclip) */
+void draw_deco(const short *txtr,int celx,int cely,int posx,int posy,int posz,char mirror)
+  {
+  int x,y,clipl,clipr,shade;
+  int32_t scr_linelen2 = GetScreenPitch();
+
+  if (txtr==NULL || posy<0 || posy>=CTVR) return;
+  map_pos(celx,cely,posx,posy,posz,&x,&y);
+  if (txtr[0]*last_scale/320>640) return;
+  x-=(txtr[0]/2*last_scale)/320;
+  if (x<lclip) {clipl=lclip-x;x=lclip;} else clipl=0;
+  clipr=rclip-x;
+  if (clipr<=0 || y<0) return;
+  if (y>=360) y=359;
+  shade=cely+(posy>64);
+  if (shade) shade--;
+  shade=6+512*shade+(secnd_shade?SHADE_STEPS*512:0);
+  if (mirror)
+     enemy_draw_mirror(txtr,GetBuffer2nd()+x+(y+SCREEN_OFFLINE)*scr_linelen2,shade,last_scale,y,(clipr<<16)+clipl);
+  else
+     enemy_draw(txtr,GetBuffer2nd()+x+(y+SCREEN_OFFLINE)*scr_linelen2,shade,last_scale,y,(clipr<<16)+clipl);
+  }
+
 /*void draw_placed_texture(short *txtr,int celx,int cely,int posx,int posy,int posz,char turn)
   {
   int x,y,xsr,ysr;

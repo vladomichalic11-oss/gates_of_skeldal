@@ -1308,6 +1308,7 @@ void render_scene(int sector, int smer)
               {
               if (map_coord[s].flags & MC_SHADING) secnd_shade=1; else secnd_shade=0;
               draw_players(s,viewdir,j,i);
+              deco_draw(s,viewdir,j,i);
               draw_mob(s,viewdir,j,i,0);
               draw_fly_items(j,i,s,viewdir);
               draw_spectxtrs(s,j,i);
@@ -1316,6 +1317,7 @@ void render_scene(int sector, int smer)
               {
               if (map_coord[s].flags & MC_SHADING) secnd_shade=1; else secnd_shade=0;
               draw_players(s,viewdir,-j,i);
+              deco_draw(s,viewdir,-j,i);
               draw_mob(s,viewdir,-j,i,0);
               draw_fly_items(-j,i,s,viewdir);
               draw_spectxtrs(s,-j,i);

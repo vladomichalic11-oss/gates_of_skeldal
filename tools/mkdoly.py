@@ -115,19 +115,19 @@ def wall_texture(k, d):
 
 # ------------------------------------------------------------------ decorations (tools/mkdolydeco.py)
 T_LAMP, T_TORCH, T_RACK, T_CART, T_BARRELS, T_RUBBLE, T_SKELETON = 12, 13, 14, 15, 16, 17, 18
-ROOMS = [   # layer, x0, y0, x1, y1, what goes on its walls
-    (0, 1, 1, 4, 3, [T_LAMP]),                                            # entrance shaft
-    (0, 1, 6, 4, 8, [T_RACK, T_BARRELS, T_LAMP]),                          # guard room
-    (0, 10, 1, 14, 3, [T_BARRELS, T_BARRELS, T_RACK, T_LAMP]),            # store
-    (0, 16, 4, 21, 8, [T_RUBBLE, T_LAMP, T_TORCH, T_SKELETON]),           # flooded hall
-    (0, 1, 13, 5, 17, [T_RACK, T_RACK, T_BARRELS, T_CART, T_LAMP, T_LAMP]),  # workshop
-    (0, 8, 13, 10, 16, [T_BARRELS, T_SKELETON, T_LAMP]),                  # quarters
-    (0, 21, 13, 24, 16, [T_RUBBLE, T_SKELETON, T_TORCH]),                 # small cave
-    (-1, 2, 2, 5, 5, [T_BARRELS, T_RACK, T_LAMP]),
-    (-1, 8, 2, 16, 6, [T_CART, T_CART, T_CART, T_LAMP, T_LAMP, T_RUBBLE]),   # ore hall
-    (-1, 19, 2, 24, 5, [T_BARRELS, T_RACK, T_LAMP, T_TORCH]),             # steward's office
-    (-1, 2, 12, 8, 17, [T_SKELETON, T_SKELETON, T_RUBBLE, T_TORCH, T_TORCH]),  # the guardian's hall
-    (-1, 17, 12, 24, 17, [T_SKELETON, T_RUBBLE, T_RUBBLE, T_TORCH]),      # crystal nest
+ROOMS = [   # layer, x0, y0, x1, y1, lights on its walls, things standing in it, monsters added to it
+    (0, 1, 1, 4, 3, [T_LAMP], [], []),                                                   # entrance shaft
+    (0, 1, 6, 4, 8, [T_LAMP], ['rack', 'barrels'], ['a', 'a']),                           # guard room
+    (0, 10, 1, 14, 3, [T_LAMP], ['barrels', 'barrels', 'rack'], ['a', 'b']),             # store
+    (0, 16, 4, 21, 8, [T_LAMP, T_TORCH], ['rubble', 'skeleton'], ['b', 'b', 'a']),       # flooded hall
+    (0, 1, 13, 5, 17, [T_LAMP], ['rack', 'rack', 'barrels', 'cart'], ['c', 'a']),        # workshop
+    (0, 8, 13, 10, 16, [T_LAMP], ['barrels', 'skeleton'], ['a', 'a']),                   # quarters
+    (0, 21, 13, 24, 16, [T_TORCH], ['rubble', 'skeleton'], ['b', 'b']),                  # small cave
+    (-1, 2, 2, 5, 5, [T_LAMP], ['barrels', 'rack'], ['c', 'a']),
+    (-1, 8, 2, 16, 6, [T_LAMP, T_LAMP], ['cart', 'cart', 'cart', 'rubble'], ['a', 'a', 'c']),   # ore hall
+    (-1, 19, 2, 24, 5, [T_LAMP, T_TORCH], ['barrels', 'rack'], ['c', 'b']),              # steward's office
+    (-1, 2, 12, 8, 17, [T_TORCH, T_TORCH], ['skeleton', 'skeleton', 'rubble'], ['a']),   # the guardian's hall
+    (-1, 17, 12, 24, 17, [T_TORCH], ['skeleton', 'rubble', 'rubble'], ['b', 'b', 'b']),  # crystal nest
 ]
 deco_rng = random.Random(11)
 decor = {}                                       # (cell, dir) -> texture
@@ -140,9 +140,9 @@ def plain_wall(k, d):
     return not (sum(opens) == 1 and opens[(d + 2) & 3])                  # not the end of a dead end
 
 def in_room(k):
-    return any(k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1 for l, x0, y0, x1, y1, _ in ROOMS)
+    return any(k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1 for l, x0, y0, x1, y1, *_ in ROOMS)
 
-for l, x0, y0, x1, y1, what in ROOMS:
+for l, x0, y0, x1, y1, what, *_ in ROOMS:
     cand = [(k, d) for k in cells if k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1 and walkable(k)
             for d in range(4) if plain_wall(k, d)]
     deco_rng.shuffle(cand)
@@ -159,6 +159,77 @@ for k in sorted(cells, key=lambda k: num[k]):
     ds = [d for d in range(4) if plain_wall(k, d)]
     if ds and deco_rng.random() < 0.22:
         decor[(k, deco_rng.choice(ds))] = deco_rng.choice([T_LAMP, T_TORCH]); lit.append(k)
+
+# things standing in the rooms (game/deco.c, pictures from tools/mkdolyprops.py); their cells are blocked
+PROP_PIC = {'cart': 'DOLYK01.PCX', 'barrels': 'DOLYK02.PCX', 'rubble': 'DOLYK03.PCX',
+            'skeleton': 'DOLYK04.PCX', 'rack': 'DOLYK05.PCX'}
+LAMP_PIC = 'DOLYK06.PCX'
+blocked = set()
+things = []                                      # (cell, x, y, z, mirror, picture)
+
+def connected_without(extra):
+    free = [k for k in cells if walkable(k) and k not in blocked and k != extra]
+    seen = set(); total = 0
+    for k0 in (start, u_floor):
+        if k0 in seen: continue
+        q = deque([k0]); seen.add(k0)
+        while q:
+            l, x, y = q.popleft()
+            for dx, dy in DIRS:
+                k = (l, x + dx, y + dy)
+                if walkable(k) and k not in blocked and k != extra and k not in seen: seen.add(k); q.append(k)
+    return all(k in seen for k in free)
+
+def near_door(k):
+    l, x, y = k
+    return any(((l, x + dx, y + dy), dd) in doors or (k, dd) in doors for dd, (dx, dy) in enumerate(DIRS))
+
+for l, x0, y0, x1, y1, _, props, _m in ROOMS:
+    cand = []
+    for k in cells:
+        if not (k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1): continue
+        if cells[k] not in '.o' or near_door(k) or k == start: continue
+        walls = [d for d in range(4) if not walkable((l, k[1] + DIRS[d][0], k[2] + DIRS[d][1]))]
+        if not walls or any((l, k[1] + DIRS[d][0], k[2] + DIRS[d][1]) in (dk, uk) for d in range(4)): continue
+        cand.append((len(walls), k, walls))
+    deco_rng.shuffle(cand)
+    cand.sort(key=lambda c: -c[0])               # corners first
+    for what in props:
+        for n, k, walls in cand:
+            if k in blocked or any(abs(k[1] - b[1]) + abs(k[2] - b[2]) == 1 and b[0] == l for b in blocked): continue
+            if not connected_without(k): continue
+            blocked.add(k)
+            ox = sum(DIRS[d][0] for d in walls) * 18 + deco_rng.randint(-6, 6)     # towards its walls
+            oy = sum(DIRS[d][1] for d in walls) * 18 + deco_rng.randint(-6, 6)
+            things.append((k, ox, oy, 0, deco_rng.randint(0, 1), PROP_PIC[what]))
+            break
+# lamps hanging from the ceiling: the middle of the rooms and now and then in the corridors
+for l, x0, y0, x1, y1, *_ in ROOMS:
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    room = [k for k in cells if k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1 and walkable(k) and k not in blocked]
+    if room:
+        k = min(room, key=lambda k: abs(k[1] - cx) + abs(k[2] - cy))
+        things.append((k, 0, 0, 70, 0, LAMP_PIC))
+hung = []
+for k in sorted(cells, key=lambda k: num[k]):
+    if not walkable(k) or in_room(k) or k in blocked or k == start: continue
+    if any(abs(k[1] - o[1]) + abs(k[2] - o[2]) < 5 and k[0] == o[0] for o in hung + lit): continue
+    if deco_rng.random() < 0.3:
+        things.append((k, 0, 0, 70, 0, LAMP_PIC)); hung.append(k)
+# more monsters: the rooms get their own, the corridors a few more
+extra_mobs = []
+taken = {k for k, ch in cells.items() if ch in 'abcB'}
+for l, x0, y0, x1, y1, _, _p, monsters in ROOMS:
+    room = [k for k in cells if k[0] == l and x0 <= k[1] <= x1 and y0 <= k[2] <= y1 and walkable(k)
+            and k not in blocked and k not in taken and cells[k] in '.o' and abs(k[1] - start[1]) + abs(k[2] - start[2]) + 10 * abs(k[0] - start[0]) > 4]
+    deco_rng.shuffle(room)
+    for ch, k in zip(monsters, room):
+        extra_mobs.append((k, ch)); taken.add(k)
+corr = [k for k in cells if walkable(k) and not in_room(k) and k not in taken and cells[k] == '.'
+        and abs(k[1] - start[1]) + abs(k[2] - start[2]) + 10 * abs(k[0] - start[0]) > 6]
+deco_rng.shuffle(corr)
+for k in corr[:8]:
+    extra_mobs.append((k, 'b' if deco_rng.random() < 0.3 else 'a')); taken.add(k)
 
 def side(s, d, prim, flags, obl=0):
     struct.pack_into('<BBBBHbbIBBBB', sides, (s * 4 + d) * 16, prim, 0, obl, 0, 0, 0, 0, flags, 0, 0, 0, 0)
@@ -195,7 +266,8 @@ for k, ch in cells.items():
                 struct.pack_into('<BBBBHbbIBBBB', sides, (s * 4 + d) * 16, T_DOOR, 0, 0, od, num[ok], 0, 0,
                                  0x1f40029e, 3, 0, 0, 3)                # 4 frames, open/close
             elif walkable(nb):
-                nxt[d] = num[nb]; side(s, d, T_ROCK, OPEN)
+                nxt[d] = num[nb]
+                side(s, d, T_ROCK, OPEN | 0x0e if nb in blocked or k in blocked else OPEN)   # a thing stands there
             else:
                 t = wall_texture(k, d)
                 side(s, d, decor.get((k, d), t), WALL)
@@ -206,6 +278,8 @@ mobs = bytearray()
 for k, ch in sorted(cells.items(), key=lambda kv: num[kv[0]]):
     if ch in MONSTERS:
         mobs += struct.pack('<hH', num[k], MONSTERS[ch] | (random.randint(0, 3) << 14))
+for k, ch in extra_mobs:
+    mobs += struct.pack('<hH', num[k], MONSTERS[ch] | (deco_rng.randint(0, 3) << 14))
 
 # ------------------------------------------------------------------ loot (original items of the game)
 LOOT = {
@@ -255,6 +329,11 @@ for t, d in secs:
     out += b'<BLOCK>\0' + struct.pack('<iii', t, len(d), len(out) + 20 + len(d)) + d
 open(OUT + '/DOLY.MAP', 'wb').write(out)
 open(OUT + '/DOLY.TXT', 'wb').write(b'0 track10.mus track01.mus\n-1\n')
+with open(OUT + '/DOLY.DEC', 'w') as f:
+    f.write('# sector x y z mirror picture (game/deco.c)\n')
+    for k, x, y, z, m, pic in sorted(things, key=lambda t: num[t[0]]):
+        f.write('%d %d %d %d %d %s\n' % (num[k], x, y, z, m, pic))
+print('things', collections.Counter(t[5] for t in things), 'blocked', len(blocked), 'added monsters', len(extra_mobs))
 print('decorations', collections.Counter(decor.values()))
 print('sectors', N - 1, 'start', num[start], 'dir', s_dir, 'stairs', num[dk], num[uk],
       'monsters', len(mobs) // 4, 'bytes', len(out))

@@ -2,6 +2,7 @@
 import struct, math
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 def write_pcx(path, idx, pal):
     h, w = idx.shape; px = idx.astype(np.uint8).tobytes()
@@ -51,3 +52,23 @@ def side_from_front(front, H, VP_Y, outw, W=77, VP_X=256.0):
             v = (y - top) / (bot - top) * (h - 1)
             out[y, x] = a[int(v), u]; mask[y, x] = True
     return out.astype(np.uint8), mask
+
+def cut(path):
+    """RGBA of the object: magenta around it (and in its holes) removed"""
+    a = np.asarray(Image.open(path).convert('RGB')).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mag = (r > 170) & (b > 170) & (g < 100)
+    lab, n = ndimage.label(mag)
+    border = set(lab[0, :]) | set(lab[-1, :]) | set(lab[:, 0]) | set(lab[:, -1]); border.discard(0)
+    bg = np.isin(lab, list(border)) | ((r > 225) & (b > 225) & (g < 45))
+    near = ndimage.binary_dilation(bg, iterations=3) & ~bg
+    fringe = near & (r - g > 60) & (b - g > 60)            # pink edge pixels: towards the dark outline
+    rgb = a.copy(); rgb[fringe] = (rgb[fringe] * 0.3).astype(int)
+    alpha = np.where(bg, 0, 255).astype(np.uint8)
+    lab, n = ndimage.label(alpha > 0)
+    sizes = ndimage.sum(alpha > 0, lab, range(1, n + 1))
+    alpha = np.where(np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s > 150]), 255, 0).astype(np.uint8)
+    img = Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), alpha]), 'RGBA')
+    ys, xs = np.where(alpha > 0)
+    return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+

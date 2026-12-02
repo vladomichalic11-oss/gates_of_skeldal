@@ -149,6 +149,7 @@ void draw_enemy(DRW_ENEMY *drw);
 void draw_player(const short *txtr,int celx,int cely,int posx,int posy,int adjust,  const char *name);
 
 void set_lclip_rclip(int celx,int cely,int lc,int rc);
+void draw_deco(const short *txtr,int celx,int cely,int posx,int posy,int posz,char mirror);
 void draw_spectxtr(const short *txtr,int celx,int cely,int xpos);
 
 int turn_speed(int turnspeed); //oba je nutne volat na zacatku

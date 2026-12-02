@@ -1403,8 +1403,8 @@ void mob_check_death(int num,TMOB *p)
   p->vlajky&=~MOB_IN_BATTLE & ~MOB_LIVE;
   free_path(num);
   {   // web: materials for the blacksmith
-      short mat[2] = {0, 0};
-      mat[0] = material_roll_drop(p->name, num >= 0 && num < MAX_MOBS && mob_elite[num]);
+      short mat[3] = {0, 0, 0};
+      mat[0] = material_roll_drop(p->name, num >= 0 && num < MAX_MOBS && mob_elite[num], &mat[1]);
       if (mat[0]) push_item(sect, select_drop_inventory_place(p), mat);
   }
   {   // web: items from the monsters of Zapomenuté doly
