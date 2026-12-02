@@ -97,6 +97,12 @@ frame.paste(Image.fromarray(np.clip(t, 0, 255).astype(np.uint8)), (40, 35))
 side = save_wall('DOLYS01', frame)
 previews.append((frame, side))
 
+# the way out, seen from inside the mine: daylight of the Plains
+ex = Image.open(U + '13e8529c-image.png').convert('RGB')
+ew = ex.width * 500 / 640; ex0 = (ex.width - ew) / 2
+exit_wall = ex.crop((int(ex0), 0, int(ex0 + ew), 830)).resize((500, 320), Image.LANCZOS)
+previews.append((exit_wall, save_wall('DOLYX01', exit_wall)))
+
 # doors: the timber frame, inside it the door opening on its hinges in 4 frames
 # (0 closed .. 3 open); the opening is see-through (colour 0)
 DOOR = U + '5deb0cff-image.png'

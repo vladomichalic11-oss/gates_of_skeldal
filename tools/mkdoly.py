@@ -101,7 +101,7 @@ sect = bytearray(16 * N)
 sides = bytearray(64 * N)
 coords = bytearray(8 * N)
 
-T_TIMBER, T_ROCK, T_ORE, T_CAVEIN, T_DOWN, T_UP, T_EXIT, T_DOOR = 1, 2, 3, 4, 5, 6, 5, 7
+T_TIMBER, T_ROCK, T_ORE, T_CAVEIN, T_DOWN, T_UP, T_EXIT, T_DOOR = 1, 2, 3, 4, 5, 6, 11, 7
 def wall_texture(k, d):
     l, x, y = k
     opens = [walkable((l, x + dx, y + dy)) for dx, dy in DIRS]
@@ -180,9 +180,9 @@ glob[72:102] = (name + bytes(30))[:30]
 
 def names(lst): return b''.join(n.encode() + b'\0' for n in lst)
 MAIN = ['DOLYW01A.PCX', 'DOLYW02A.PCX', 'DOLYW03A.PCX', 'DOLYW04A.PCX', 'DOLYS01A.PCX', 'DOLYS01A.PCX',
-        'DOLYD0A.PCX', 'DOLYD1A.PCX', 'DOLYD2A.PCX', 'DOLYD3A.PCX']
+        'DOLYD0A.PCX', 'DOLYD1A.PCX', 'DOLYD2A.PCX', 'DOLYD3A.PCX', 'DOLYX01A.PCX']
 SIDE = ['DOLYW01B.PCX', 'DOLYW02B.PCX', 'DOLYW03B.PCX', 'DOLYW04B.PCX', 'DOLYS01B.PCX', 'DOLYS01B.PCX',
-        'DOLYD0B.PCX', 'DOLYD1B.PCX', 'DOLYD2B.PCX', 'DOLYD3B.PCX']
+        'DOLYD0B.PCX', 'DOLYD1B.PCX', 'DOLYD2B.PCX', 'DOLYD3B.PCX', 'DOLYX01B.PCX']
 secs = [(0x800A, bytes(glob)), (0x8001, bytes(sides)), (0x8002, bytes(sect)), (0x8009, bytes(coords)),
         (0x8003, names(MAIN)), (0x8004, names(SIDE)), (0x8005, names(SIDE)),
         (0x8006, names(['DOLYC01A.PCX', 'DOLYC01B.PCX'])), (0x8007, names(['DOLYF01A.PCX', 'DOLYF01B.PCX'])),
