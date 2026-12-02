@@ -27,7 +27,7 @@ MONSTERS = [
                  res=(0, 0, 10, 0, 10), exp=450, bonus=50, money=35, stay=0x07), snd=(5, 74, 32)),     # steps of a man, own pickaxe, a ghostly groan
     dict(name='Důlní zlobr', base='ZLOBR_', sheet='bee82d2d-image.png', height=275, tpl=21,
          st=dict(sila=110, pohyb=14, obrat=14, hp=150, obrana=(7, 12), utok=(20, 32), reg=3, dmg=5,
-                 res=(0, 0, 15, 0, 0), exp=650, bonus=70, money=55, stay=0x0d), snd=(45, 39, 42)),    # tworg's steps, the troll's blow and groan
+                 res=(0, 0, 15, 0, 0), exp=650, bonus=70, money=55, stay=0x0f, dohled=3), snd=(45, 39, 42)),    # attacks on sight (the tworg only when attacked)
     dict(name='Krystalový pavouk', base='KRYPAV', sheet='98155405-image.png', height=150, tpl=7,
          st=dict(sila=60, pohyb=35, obrat=30, hp=80, obrana=(8, 14), utok=(14, 22), reg=4, dmg=8,
                  res=(0, 0, 25, 0, 0), exp=550, bonus=60, money=20, stay=0x0f), snd=(2, 6, 8)),       # the giant spider
@@ -168,6 +168,7 @@ for num, m in enumerate(MONSTERS):
     struct.pack_into('<h', r, 314, st['hp'])                              # lives
     struct.pack_into('<h', r, 316, num)                                   # template number
     r[324] = st['stay']
+    if 'dohled' in st: struct.pack_into('<h', r, 320, st['dohled'])     # how far it sees
     struct.pack_into('<H', r, 326, st['bonus'])
     r[329:335] = bytes(ANIMS)
     r[335:342] = (m['base'].encode() + b'\0')[:7]
