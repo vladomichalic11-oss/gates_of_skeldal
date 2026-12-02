@@ -533,7 +533,6 @@ static char load_index_map(int index)
   strcopy_n(x.name,index_tab[index].mapname,sizeof(x.name));
   x.start_pos=0;
   x.dir=0;
-  if (istrcmp(x.name, "DOLY.MAP") == 0) x.dir=1;   // web: the mine - facing into it, not at a wall
   macro_load_another_map(&x);
   return 0;
   }

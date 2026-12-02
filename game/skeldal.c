@@ -1420,6 +1420,7 @@ static void game_big_circle(char enforced)
       viewdir=0;
       for (i=0;i<4;i++) if (~map_sides[i+(viewsector<<2)].flags & (SD_PLAY_IMPS | SD_PRIM_VIS))
          {viewdir=i;break;}
+      if (istrcmp(loadlevel.name, "DOLY.MAP") == 0) viewdir=1;   // web: the mine - facing into it
       }
      }
     for (int i = 0; i<POCET_POSTAV; ++i) {
