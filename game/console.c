@@ -350,6 +350,19 @@ static int process_actions(const char *command) {
         bott_draw_fletna();
         return 1;
     }
+    if (istrcmp(command, "smite") == 0) {     // web: the monsters in front of the party die (testing loot)
+        void mob_check_death(int num, TMOB *p);
+        int sect = map_sectors[viewsector].step_next[viewdir];
+        int m = sect > 0 && sect < mapsize ? mob_map[sect] : 0, guard = 0;
+        while (m && guard++ < 4) {
+            TMOB *p = &mobs[m - MOB_START];
+            int next = p->next;
+            p->lives = 0;
+            mob_check_death(m - MOB_START, p);
+            m = next;
+        }
+        return 1;
+    }
     if (istrcmp(command, "global-map") == 0) {
         wire_global_map();
         return 1;
