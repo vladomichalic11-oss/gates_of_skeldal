@@ -789,12 +789,13 @@ short *q_item_one(int i,int itnum)
      {
      int j;
      THUMAN *p=&postavy[i];
+     // web: an upgraded item counts as the original one (item_base_id)
      for(j=0;j<p->inv_size;j++)
-        if (p->inv[j]==itnum) return &p->inv[j];
+        if (item_base_id(p->inv[j])==itnum) return &p->inv[j];
      for(j=0;j<HUMAN_PLACES;j++)
-        if (p->wearing[j]==itnum) return &p->wearing[j];
+        if (item_base_id(p->wearing[j])==itnum) return &p->wearing[j];
      for(j=0;j<HUMAN_RINGS;j++)
-        if (p->prsteny[j]==itnum) return &p->wearing[j];
+        if (item_base_id(p->prsteny[j])==itnum) return &p->wearing[j];
      return NULL;
      }
 

@@ -29,6 +29,11 @@ int web_party_level(void);
 extern int32_t web_respawn_report[5];
 void web_console_queue(const char *line);
 const char *web_materials_debug(void);
+void web_smith_request(int cmd, int h, int w, int s);
+int web_smith_answer_seq(void);
+const char *web_smith_json(void);
+const unsigned char *web_smith_icons(void);
+int smith_here(void);
 extern char web_respawn_names[512];
 
 // bestiary page: JSON, names in windows-1250
@@ -56,6 +61,12 @@ EMSCRIPTEN_KEEPALIVE void web_console(const char *line) {
 EMSCRIPTEN_KEEPALIVE const char *web_get_materials_debug(void) {
     return web_materials_debug();
 }
+// blacksmith: cmd 0 = state, 1 = upgrade item (hero, 0 backpack/1 worn/2 ring, slot)
+EMSCRIPTEN_KEEPALIVE void web_smith(int cmd, int h, int w, int s) { web_smith_request(cmd, h, w, s); }
+EMSCRIPTEN_KEEPALIVE int web_smith_seq(void) { return web_smith_answer_seq(); }
+EMSCRIPTEN_KEEPALIVE const char *web_smith_text(void) { return web_smith_json(); }
+EMSCRIPTEN_KEEPALIVE const unsigned char *web_smith_icon_data(void) { return web_smith_icons(); }
+EMSCRIPTEN_KEEPALIVE int web_smith_here(void) { return smith_here(); }
 EMSCRIPTEN_KEEPALIVE int web_get_party_level(void) {
     return web_party_level();
 }

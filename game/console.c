@@ -563,6 +563,13 @@ static int process_with_params(const char *cmd, const char *args) {
         if (v > 0) timerspeed_val = v;
         return v > 0;
     }
+    if (istrcmp(cmd, "goto-sector") == 0) {    // web: "goto-sector 603 3" (sector, direction)
+        int sect = 0, dir = 0, i, mask = 0;
+        if (sscanf(args, "%d %d", &sect, &dir) < 1 || sect <= 0 || sect >= mapsize) return 0;
+        for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].sektor == viewsector) mask |= 1 << i;
+        postavy_teleport_effect(sect, dir & 3, mask, 0);
+        return 1;
+    }
     if (istrcmp(cmd, "portal-jump") == 0) {
         if (check_file_exists(build_pathname(2,gpathtable[SR_MAP], args))) {
             TMA_LOADLEV lev;

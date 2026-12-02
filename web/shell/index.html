@@ -173,6 +173,33 @@
   .ach-row.done b { color: var(--gold); }
   .ach-icon { font-size: 24px; width: 30px; text-align: center; }
   .ach-desc { font-size: 12px; opacity: .8; margin-top: 2px; }
+  #smithbtn {
+    position: fixed; left: 50%; top: calc(var(--st) + 110px); transform: translateX(-50%); z-index: 6;
+    background: #b8892f; color: #000; font-weight: 800; font-size: 18px; padding: 12px 22px;
+    border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.6); cursor: pointer;
+  }
+  #smith { max-height: 92dvh; }
+  #smith .picker-head span { color: var(--gold); font-weight: 700; margin-left: auto; margin-right: 12px; }
+  #smith-pic { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; max-height: 26dvh; object-fit: cover; }
+  #smith-mats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .smat { display: flex; align-items: center; gap: 3px; font-size: 12px; background: #211a10; border-radius: 8px; padding: 2px 6px 2px 2px; }
+  .smat canvas { width: 22px; height: 27px; }
+  .smat.zero { opacity: .35; }
+  .shero { font-size: 12px; opacity: .7; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .sitem { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #2a2418; }
+  .sitem > canvas { width: 45px; height: 55px; flex: none; background: #0c0905; border-radius: 6px; }
+  .sitem .sbody { flex: 1; min-width: 0; }
+  .sitem .sname { font-size: 15px; font-weight: 700; }
+  .sitem .sname em { color: var(--gold); font-style: normal; }
+  .sitem .swear { font-size: 11px; opacity: .6; margin-left: 6px; font-weight: 400; }
+  .sstats { font-size: 13px; margin: 3px 0; line-height: 1.45; }
+  .sstats b { color: #8fd18a; }
+  .scost { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .scost .smat { background: #2a2014; }
+  .scost .miss { color: #e0604a; }
+  .sgo { margin-top: 6px; text-align: center; padding: 9px; }
+  .sgo.off { opacity: .4; }
+  .smax { color: var(--gold); font-size: 13px; }
   #toast {
     position: fixed; left: 50%; top: calc(var(--st) + 64px); transform: translateX(-50%); z-index: 5;
     background: rgba(20,16,10,.92); border: 1px solid var(--line); color: var(--txt);
@@ -210,6 +237,15 @@
 <div id="bestiary" class="sheet hidden">
   <div class="picker-head"><b>Bestiár</b><div class="ebtn" id="bestiary-close">Zavrieť</div></div>
   <div class="sheet-body" id="bestiary-list"></div>
+</div>
+<div id="smithbtn" class="hidden">🔨 Kováč</div>
+<div id="smith" class="sheet hidden">
+  <div class="picker-head"><b>Kováč</b><span id="smith-money"></span><div class="ebtn" id="smith-close">Zavrieť</div></div>
+  <div class="sheet-body" id="smith-body">
+    <img id="smith-pic" src="kovac.jpg" alt="">
+    <div id="smith-mats"></div>
+    <div id="smith-list"></div>
+  </div>
 </div>
 <div id="quests" class="sheet hidden">
   <div class="picker-head"><b>Denné výzvy</b><div class="ebtn" id="quests-close">Zavrieť</div></div>
@@ -256,6 +292,7 @@
 <script src="filter.js?v=__BUILD__"></script>
 <script src="controls.js?v=__BUILD__"></script>
 <script src="gestures.js?v=__BUILD__"></script>
+<script src="smith.js?v=__BUILD__"></script>
 <script src="extras.js?v=__BUILD__"></script>
 <script src="app.js?v=__BUILD__"></script>
 </body>

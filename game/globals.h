@@ -1025,6 +1025,11 @@ short material_roll_drop(const char *name, int elite);
 int material_count(int item);
 int material_merge_into_inv(short *inv, int inv_size, short item);
 int material_merge_list(short *inv, int inv_size, short *list);
+// blacksmith of the web version (smith.c)
+int item_base_id(int item);
+int item_upgrade_level(int item);
+int smith_here(void);
+void smith_poll(void);
 short create_unique_item(const TITEM *it);//vytvari jedinecnou vec pro hru (jako duplikat niceho :-))
 int calculate_weight(THUMAN *p);
 int weigth_defect(THUMAN *p);

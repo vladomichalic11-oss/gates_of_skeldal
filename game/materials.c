@@ -287,3 +287,22 @@ int material_merge_list(short *inv, int inv_size, short *list) {
     list[w] = 0;
     return w;
 }
+
+int materials_icon_base(void) { return material_icon_base; }
+
+const char *material_name(int k) {
+    return k >= 0 && k < MATERIAL_COUNT ? materials[k].name : "";
+}
+
+// takes n pieces from the stack in the slot (the slot is emptied when nothing remains)
+void material_take_from_stack(short *slot, int n) {
+    int c = material_count(*slot);
+    if (c <= 0) return;
+    if (n >= c) {
+        glob_items[*slot - 1].flags |= ITF_FREE;
+        glob_items[*slot - 1].rezerva[10] = 0;
+        *slot = 0;
+    } else {
+        material_set_count(*slot, c - n);
+    }
+}

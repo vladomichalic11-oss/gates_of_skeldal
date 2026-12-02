@@ -565,7 +565,7 @@ static int ma_picki(const TMA_TWOP *i,int abs_pos)
 
   test=abs(i->parm1);
   go=i->parm2;
-  if (picked_item!=NULL) ok=picked_item[0]==test;else ok=0;
+  if (picked_item!=NULL) ok=item_base_id(picked_item[0])==test;else ok=0;   // web: upgraded items too
   if (i->parm1<0) ok=!ok;
   if (ok) return go+abs_pos;else return -1;
   }

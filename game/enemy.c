@@ -2726,6 +2726,7 @@ static void respawn_mobs_tick(void) {
 
   reward_apply();
   web_console_poll();
+  smith_poll();
   respawn_legacy_fix();
   if (now < respawn_next_check) return;
   respawn_next_check = now + RESPAWN_STAY_INTERVAL_MS;
