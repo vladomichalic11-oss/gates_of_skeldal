@@ -449,13 +449,23 @@ const Quests = (() => {
     setTimeout(next, m[1] + 300);
   }
 
+  // variants of one monster are one kind (as in the bestiary of the engine)
+  function monsterKind(n) {
+    if (!n) return n;
+    const f = /^(Skřet|Knecht|Mnich|Zeiger)( |$)/.exec(n);
+    if (f) return f[1];
+    let s = n, prev;
+    do { prev = s; s = s.replace(/ (číhač|čihač|SKELDAL)$/, ''); } while (s !== prev);
+    return s;
+  }
+
   function onKill(name, elite, level) {
     let changed = false;
     for (const q of state.quests) {
       if (q.done) continue;
       let add = 0;
       if (q.kind === 'any') add = 1;
-      else if (q.kind === 'type' && name === q.name) add = 1;
+      else if (q.kind === 'type' && monsterKind(name) === monsterKind(q.name)) add = 1;
       else if (q.kind === 'veteran' && (elite || level >= 2)) add = elite ? 3 : 1;
       if (!add) continue;
       q.progress = Math.min(q.goal, q.progress + add);

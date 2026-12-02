@@ -2809,16 +2809,60 @@ static const void *elite_palette(TMOB *p, const void *base) {
 #define BESTIARY_MAX 200
 typedef struct { char name[30]; uint16_t elites; uint32_t kills; } BESTIARY_ENTRY;
 
+static void monster_kind(const char *name, char *out, size_t size);
+
 static int bestiary_load(BESTIARY_ENTRY *b) {
   int32_t sz = temp_storage_find(BESTIARY_KEY);
   if (sz <= 0 || sz % (int32_t)sizeof(BESTIARY_ENTRY) || sz > (int32_t)(BESTIARY_MAX * sizeof(BESTIARY_ENTRY))) return 0;
   temp_storage_retrieve(BESTIARY_KEY, b, sz);
-  return sz / (int)sizeof(BESTIARY_ENTRY);
+  {   // older saves: variants of one kind were counted apart - put them together
+      int n = sz / (int)sizeof(BESTIARY_ENTRY), r, w = 0, k;
+      for (r = 0; r < n; r++) {
+          char name[sizeof(b[r].name) + 1], kind[sizeof(b[r].name)];
+          memcpy(name, b[r].name, sizeof(b[r].name)); name[sizeof(b[r].name)] = 0;
+          monster_kind(name, kind, sizeof(kind));
+          for (k = 0; k < w; k++) if (strncmp(b[k].name, kind, sizeof(b[k].name)) == 0) break;
+          if (k < w) { b[k].kills += b[r].kills; b[k].elites += b[r].elites; continue; }
+          b[w] = b[r];
+          memset(b[w].name, 0, sizeof(b[w].name));
+          strncpy(b[w].name, kind, sizeof(b[w].name) - 1);
+          w++;
+      }
+      return w;
+  }
+}
+
+/* variants of one monster count as one kind: goblins with a broken axe or
+ * shield, guards and the first ones are all "Skřet", knights and monks
+ * without their armour or staff, lurkers ("číhač") and the stronger ones of
+ * the Skeldal castle are their kind too. Names are in Kamenicky. */
+static void monster_kind(const char *name, char *out, size_t size) {
+  static const char *const families[] = {"Sk" "\xA9" "et", "Knecht", "Mnich", "Zeiger"};
+  static const char *const suffixes[] = {" " "\x87\xA1" "ha" "\x87", " " "\x87" "iha" "\x87", " SKELDAL"};
+  size_t f, n;
+  int again = 1;
+  for (f = 0; f < sizeof(families) / sizeof(families[0]); f++) {
+      n = strlen(families[f]);
+      if (strncmp(name, families[f], n) == 0 && (name[n] == ' ' || name[n] == 0)) {
+          strncpy(out, families[f], size - 1); out[size - 1] = 0;
+          return;
+      }
+  }
+  strncpy(out, name, size - 1); out[size - 1] = 0;
+  while (again) {
+      again = 0;
+      for (f = 0; f < sizeof(suffixes) / sizeof(suffixes[0]); f++) {
+          size_t l = strlen(out), sl = strlen(suffixes[f]);
+          if (l > sl && strcmp(out + l - sl, suffixes[f]) == 0) { out[l - sl] = 0; again = 1; }
+      }
+  }
 }
 
 static const char *mob_base_name(int i, TMOB *p) {
-  if (i >= 0 && i < MAX_MOBS && mob_orig_valid[i]) return mob_orig[i].name;
-  return p->name;
+  static char kind[32];
+  const char *name = (i >= 0 && i < MAX_MOBS && mob_orig_valid[i]) ? mob_orig[i].name : p->name;
+  monster_kind(name, kind, sizeof(kind));
+  return kind;
 }
 
 /* ------------------------------------------------------------------------

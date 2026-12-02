@@ -380,11 +380,21 @@ const Elfir = (() => {
     if (!quiet) toast(`🧝 Výprava splněna: ${q.title}! Vrať se za Elfirem pro odměnu.`, 4500);
   }
 
+  // variants of one monster are one kind (as in the bestiary of the engine)
+  function monsterKind(n) {
+    if (!n) return n;
+    const f = /^(Skřet|Knecht|Mnich|Zeiger)( |$)/.exec(n);
+    if (f) return f[1];
+    let s = n, prev;
+    do { prev = s; s = s.replace(/ (číhač|čihač|SKELDAL)$/, ''); } while (s !== prev);
+    return s;
+  }
+
   function onKill(name, elite) {
     let changed = false;
     for (const q of state.active) {
       if (q.done) continue;
-      if ((q.type === 'lov' && (!q.monster || q.monster === name)) || (q.type === 'elita' && elite)) {
+      if ((q.type === 'lov' && (!q.monster || monsterKind(q.monster) === monsterKind(name))) || (q.type === 'elita' && elite)) {
         q.progress++;
         changed = true;
         if (q.progress >= q.goal) complete(q);
