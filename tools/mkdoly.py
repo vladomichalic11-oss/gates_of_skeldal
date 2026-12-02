@@ -121,6 +121,8 @@ for k, ch in cells.items():
     struct.pack_into('<hhhh', coords, s * 8, x, y, l, 0)
     nxt = [0, 0, 0, 0]
     stype, tag, stag = 1, 0, 0
+    if ch == 'S':
+        stype = 19          # S_LEAVE: the party can travel from here on the global map
     if ch in 'DU':
         stype = 2
         come = (d_dir + 2) & 3 if ch == 'D' else (u_dir + 2) & 3   # direction of walking into the stairs

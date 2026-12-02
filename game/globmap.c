@@ -369,12 +369,52 @@ static void preskoc_prikaz(void)
   while(1);
   }
 
+static void run_script(const char *script);
+
+/* web: maps of the mod on the global map. The script line follows the
+ * syntax of GLOBMAP.DAT; ROVMAP21.PCX is the label (transparent background).
+ * The click map of the game (ROVMAPGL.PCX) gets the index of the place under
+ * the label when the place is known. */
+#define MOD_INDEX 21
+#define MOD_X0 50
+#define MOD_Y0 154
+#define MOD_X1 176
+#define MOD_Y1 176
+static const char mod_script[] =
+    "DOLY || CURMAP DOLY.MAP: INDX=21;MAP=DOLY.MAP;DRAW=ROVMAP21.PCX,52,156;TEXT=Zapomenut\x82 doly\n";
+static unsigned char mod_backup[(MOD_Y1 - MOD_Y0) * (MOD_X1 - MOD_X0)];
+static char mod_backup_ok = 0;
+
+static void mod_patch_click_map(void)
+  {
+  unsigned char *map;
+  int x, y, k = 0;
+  if (usemap < 0) return;
+  map = (unsigned char *)ablock(usemap) + 6;
+  for (y = MOD_Y0; y < MOD_Y1; y++)
+     for (x = MOD_X0; x < MOD_X1; x++, k++)
+        {
+        unsigned char *c = map + 640 * y + x;
+        if (!mod_backup_ok) mod_backup[k] = *c == MOD_INDEX ? 0 : *c;
+        if (index_tab[MOD_INDEX].defined) *c = MOD_INDEX;
+        else if (*c == MOD_INDEX) *c = mod_backup[k];
+        }
+  mod_backup_ok = 1;
+  }
+
 static void do_script(void)
+  {
+  usemap = -1;
+  run_script((const char *)ablock(H_GLOBMAP));
+  if (index_tab[MOD_INDEX].defined == 0) run_script(mod_script);
+  mod_patch_click_map();
+  }
+
+static void run_script(const char *script)
   {
 
   char vysledek;
 
-  const char *script = (const char *)ablock(H_GLOBMAP);
   glbm=temp_storage_from_string(script);
 /*
 
