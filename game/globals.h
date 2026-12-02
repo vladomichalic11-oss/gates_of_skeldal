@@ -1043,6 +1043,8 @@ void elfir_door_bump(void);
 void elfir_poll(void);
 void elfir_sync(void);
 uint32_t bestiary_material_mask(void);
+// the mines of the web version (doly.c)
+int doly_portal_bump(void);
 short create_unique_item(const TITEM *it);//vytvari jedinecnou vec pro hru (jako duplikat niceho :-))
 int calculate_weight(THUMAN *p);
 int weigth_defect(THUMAN *p);

@@ -1619,6 +1619,7 @@ void step_zoom(char smer)
   nopass=(map_sides[sid].flags & SD_PLAY_IMPS);
   if (nopass && smer==0 && smith_here()) smith_door_bump();   // web: walking into the blacksmith's door
   if (nopass && smer==0 && elfir_here()) elfir_door_bump();   // web: walking into Elfir's door
+  if (nopass && smer==0 && doly_portal_bump()) return;     // web: the way into the mines and back
   if (nopass) call_macro(sid,MC_PASSFAIL);else call_macro(sid,MC_PASSSUC);
   if (cur_mode==MD_PRESUN)
      {

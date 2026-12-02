@@ -83,6 +83,9 @@ void materials_install_icons(void) {
         // Elfir's house
         web_copy_file("/webassets/smith/ELFIRA.PCX", gpathtable[SR_GRAFIKA], "ELFIRA.PCX");
         web_copy_file("/webassets/smith/ELFIRB.PCX", gpathtable[SR_GRAFIKA], "ELFIRB.PCX");
+        // Zapomenuté doly
+        web_copy_file("/webassets/doly/DOLY.MAP", gpathtable[SR_MAP], "DOLY.MAP");
+        web_copy_file("/webassets/doly/DOLY.TXT", gpathtable[SR_MAP], "DOLY.TXT");
         for (i = 0; i < MATERIAL_COUNT; i++) {
             char src[64];
             sprintf(src, "/webassets/materials/MAT%02d.PCX", i);

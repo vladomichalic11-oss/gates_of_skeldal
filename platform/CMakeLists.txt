@@ -56,6 +56,7 @@ if(EMSCRIPTEN)
         --pre-js ${CMAKE_CURRENT_LIST_DIR}/web/pre.js
         "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/assets/materials@/webassets/materials"
         "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/assets/smith@/webassets/smith"
+        "SHELL:--embed-file ${CMAKE_SOURCE_DIR}/assets/doly@/webassets/doly"
         --exclude-file *.png
         -sPTHREAD_POOL_SIZE=16
         -sDEFAULT_PTHREAD_STACK_SIZE=4MB

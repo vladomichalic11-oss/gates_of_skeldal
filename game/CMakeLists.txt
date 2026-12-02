@@ -20,6 +20,7 @@ SET(files automap.c
 materials.c
 smith.c
 elfir.c
+doly.c
 clk_map.c
 dialogy.c
 dump.cpp
