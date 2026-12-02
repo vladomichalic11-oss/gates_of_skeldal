@@ -88,7 +88,8 @@ void materials_install_icons(void) {
         web_copy_file("/webassets/doly/DOLY.TXT", gpathtable[SR_MAP], "DOLY.TXT");
         {
             static const char *tex[] = {"DOLYW01A", "DOLYW01B", "DOLYW02A", "DOLYW02B", "DOLYW03A", "DOLYW03B",
-                "DOLYW04A", "DOLYW04B", "DOLYF01A", "DOLYF01B", "DOLYC01A", "DOLYC01B", "DOLYVA", "DOLYVB", "DOLYS01A", "DOLYS01B"};
+                "DOLYW04A", "DOLYW04B", "DOLYF01A", "DOLYF01B", "DOLYC01A", "DOLYC01B", "DOLYVA", "DOLYVB", "DOLYS01A", "DOLYS01B",
+                "DOLYD0A", "DOLYD0B", "DOLYD1A", "DOLYD1B", "DOLYD2A", "DOLYD2B", "DOLYD3A", "DOLYD3B"};
             size_t t;
             for (t = 0; t < sizeof(tex) / sizeof(tex[0]); t++) {
                 char src[64], dst[32];

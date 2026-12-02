@@ -33,13 +33,14 @@ for line in open(LAYOUT, encoding='utf-8'):
     line = line.rstrip('\n')
     if line.startswith('LEVEL'):
         cur = int(line.split()[1]); levels[cur] = []
-    elif cur is not None and line and not line.startswith('#  ') and not line.startswith('# '):
+    elif cur is not None and line and not line.startswith('# '):
         levels[cur].append(line)
 for l, rows in levels.items():
     w = {len(r) for r in rows}
     assert len(w) == 1, ('rows of level %d differ in length' % l, [len(r) for r in rows])
 
-MONSTERS = {'a': 7, 'b': 1, 'c': 12, 'B': 12}    # template numbers in ENEMY.DAT
+MONSTERS = {'a': 7, 'b': 1, 'c': 12, 'B': 12}
+FLOOR = set('.SoDU$!TabcB^>v<')    # template numbers in ENEMY.DAT
 cells = {}                                       # (layer, x, y) -> char
 for l, rows in levels.items():
     for y, r in enumerate(rows):
@@ -47,12 +48,23 @@ for l, rows in levels.items():
             if ch != '#': cells[(l, x, y)] = ch
 
 num = {}
-order = sorted(cells, key=lambda k: (-k[0], k[2], k[1]))
+# the entrance is always sector 1 (the way from the Plains leads there)
+order = sorted(cells, key=lambda k: (cells[k] != 'S', -k[0], k[2], k[1]))
 for i, k in enumerate(order): num[k] = i + 1
 N = len(order) + 1
 DIRS = [(0, -1), (1, 0), (0, 1), (-1, 0)]        # north east south west
 
 def walkable(k): return k in cells and cells[k] not in 'DU'
+
+DOOR_DIR = {'^': 0, '>': 1, 'v': 2, '<': 3}
+doors = {}                                       # (cell, dir) -> owner (cell, dir)
+for k, ch in cells.items():
+    if ch in DOOR_DIR:
+        d = DOOR_DIR[ch]; l, x, y = k
+        nb = (l, x + DIRS[d][0], y + DIRS[d][1])
+        assert walkable(nb), ('door leads into rock', k)
+        doors[(k, d)] = (k, d)
+        doors[(nb, (d + 2) & 3)] = (k, d)
 
 # stairs: D (upper) <-> U (lower)
 stairs = {c: k for k, c in cells.items() if c in 'DU'}
@@ -89,12 +101,14 @@ sect = bytearray(16 * N)
 sides = bytearray(64 * N)
 coords = bytearray(8 * N)
 
-T_TIMBER, T_ROCK, T_ORE, T_CAVEIN, T_DOWN, T_UP = 1, 2, 3, 4, 5, 6
+T_TIMBER, T_ROCK, T_ORE, T_CAVEIN, T_DOWN, T_UP, T_EXIT, T_DOOR = 1, 2, 3, 4, 5, 6, 5, 7
 def wall_texture(k, d):
     l, x, y = k
     opens = [walkable((l, x + dx, y + dy)) for dx, dy in DIRS]
     if sum(opens) == 1 and opens[(d + 2) & 3]: return T_CAVEIN     # the end of a dead end
+    if k == start and d == 3: return T_EXIT                         # the way back to the Plains
     r = random.random()
+    if cells[k] == 'o' and r < 0.45: return T_ORE                   # the ore hall
     if r < (0.10 if l < 0 else 0.04): return T_ORE
     return T_TIMBER if r < 0.55 else T_ROCK
 
@@ -125,6 +139,11 @@ for k, ch in cells.items():
                 nxt[d] = num[nb]; side(s, d, T_DOWN, 0x1fc00281)      # stairs going down
             elif nb == uk:
                 nxt[d] = num[nb]; side(s, d, T_UP, 0x1fc0029d)        # stairs going up
+            elif (k, d) in doors:
+                ok, od = doors[(k, d)]
+                nxt[d] = num[nb]
+                struct.pack_into('<BBBBHbbIBBBB', sides, (s * 4 + d) * 16, T_DOOR, 0, 0, od, num[ok], 0, 0,
+                                 0x1f40029e, 3, 0, 0, 3)                # 4 frames, open/close
             elif walkable(nb):
                 nxt[d] = num[nb]; side(s, d, T_ROCK, OPEN)
             else:
@@ -137,22 +156,39 @@ for k, ch in sorted(cells.items(), key=lambda kv: num[kv[0]]):
     if ch in MONSTERS:
         mobs += struct.pack('<hH', num[k], MONSTERS[ch] | (random.randint(0, 3) << 14))
 
+# ------------------------------------------------------------------ loot (original items of the game)
+LOOT = {
+    '!': [[40, 40], [41], [37, 39], [40, 128], [174, 40]],                 # potions and food
+    '$': [[72, 77], [72, 18], [147, 122], [72, 34], [147, 179], [72, 120, 120], [147, 136], [72, 35]],
+    'T': [[147, 147, 147, 114], [147, 147, 180], [147, 147, 161], [147, 147, 182]],
+}
+items = bytearray()
+for k, ch in sorted(cells.items(), key=lambda kv: num[kv[0]]):
+    if ch in LOOT:
+        lst = random.choice(LOOT[ch])
+        for pos, it in enumerate(lst):
+            items += struct.pack('<i', num[k] * 4 + (pos % 4)) + struct.pack('<h', it) + b'\0\0'
+
 # ------------------------------------------------------------------ file
 tpl = dict(sections(MAPS + '/SKRETI.MAP'))
 glob = bytearray(tpl[0x800A])
-s_dir = [d for d, (dx, dy) in enumerate(DIRS) if walkable((start[0], start[1] + dx, start[2] + dy))][0]
+s_dir = 1                                                    # facing east, into the mine
+assert walkable((start[0], start[1] + 1, start[2])) and not walkable((start[0], start[1] - 1, start[2]))
 struct.pack_into('<ii', glob, 64, num[start], s_dir)         # start_sector, direction
 name = kam('Zapomenuté doly')
 glob[72:102] = (name + bytes(30))[:30]
 
 def names(lst): return b''.join(n.encode() + b'\0' for n in lst)
-MAIN = ['DOLYW01A.PCX', 'DOLYW02A.PCX', 'DOLYW03A.PCX', 'DOLYW04A.PCX', 'DOLYS01A.PCX', 'DOLYS01A.PCX']
-SIDE = ['DOLYW01B.PCX', 'DOLYW02B.PCX', 'DOLYW03B.PCX', 'DOLYW04B.PCX', 'DOLYS01B.PCX', 'DOLYS01B.PCX']
+MAIN = ['DOLYW01A.PCX', 'DOLYW02A.PCX', 'DOLYW03A.PCX', 'DOLYW04A.PCX', 'DOLYS01A.PCX', 'DOLYS01A.PCX',
+        'DOLYD0A.PCX', 'DOLYD1A.PCX', 'DOLYD2A.PCX', 'DOLYD3A.PCX']
+SIDE = ['DOLYW01B.PCX', 'DOLYW02B.PCX', 'DOLYW03B.PCX', 'DOLYW04B.PCX', 'DOLYS01B.PCX', 'DOLYS01B.PCX',
+        'DOLYD0B.PCX', 'DOLYD1B.PCX', 'DOLYD2B.PCX', 'DOLYD3B.PCX']
 secs = [(0x800A, bytes(glob)), (0x8001, bytes(sides)), (0x8002, bytes(sect)), (0x8009, bytes(coords)),
         (0x8003, names(MAIN)), (0x8004, names(SIDE)), (0x8005, names(SIDE)),
         (0x8006, names(['DOLYC01A.PCX', 'DOLYC01B.PCX'])), (0x8007, names(['DOLYF01A.PCX', 'DOLYF01B.PCX'])),
         (0x8008, tpl[0x8008]), (0x800B, tpl[0x800B])]
 secs.append((0x800D, b'\0\0\0\0'))        # no scripts yet (the engine needs the table)
+secs.append((0x800C, bytes(items)))
 secs.append((0x800F, bytes(mobs)))
 secs.append((0x8000, b'\0\0\0\0'))
 out = bytearray()

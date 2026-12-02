@@ -97,6 +97,35 @@ frame.paste(Image.fromarray(np.clip(t, 0, 255).astype(np.uint8)), (40, 35))
 side = save_wall('DOLYS01', frame)
 previews.append((frame, side))
 
+# doors: the timber frame, inside it the door opening on its hinges in 4 frames
+# (0 closed .. 3 open); the opening is see-through (colour 0)
+DOOR = U + '5deb0cff-image.png'
+dimg = Image.open(DOOR).convert('RGB')
+da = np.asarray(dimg).astype(int).sum(axis=2)
+ys, xs = np.where(da > 60)
+slab = dimg.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+base = np.asarray(previews[0][0]).copy()                      # timber frame wall, upright
+IX0, IX1, IY0 = 34, 466, 36                                   # inside of the frame
+for f, frac in enumerate((1.0, 0.62, 0.3, 0.0)):
+    rgb = base.copy(); alpha = np.full(rgb.shape[:2], 255, np.uint8)
+    alpha[IY0:, IX0:IX1] = 0
+    w = int((IX1 - IX0) * frac)
+    if w > 4:
+        d = np.asarray(slab.resize((w, 320 - IY0), Image.LANCZOS))
+        if f: d = (d * (0.85 - 0.1 * f)).astype(np.uint8)    # the turning door gets darker
+        rgb[IY0:, IX0:IX0 + w] = d; alpha[IY0:, IX0:IX0 + w] = 255
+    up_rgb = Image.fromarray(rgb); stored = up_rgb.transpose(Image.FLIP_TOP_BOTTOM)
+    st_alpha = np.flipud(alpha)
+    idx, pal = indexed(stored)
+    idx[st_alpha == 0] = 0
+    write_pcx(f'{OUT}/DOLYD{f}A.PCX', idx, pal)
+    side, m = side_from_front(stored, H=319, VP_Y=213.0, outw=250)
+    sa, _ = side_from_front(Image.fromarray(np.dstack([st_alpha] * 3)), H=319, VP_Y=213.0, outw=250)
+    m = m & (sa[:, :, 0] > 0)
+    sidx, spal = indexed(side, m)
+    write_pcx(f'{OUT}/DOLYD{f}B.PCX', sidx, spal)
+    if f in (0, 2): previews.append((up_rgb, Image.fromarray(side).transpose(Image.FLIP_TOP_BOTTOM)))
+
 # ------------------------------------------------------------------ floor and ceiling
 fc = Image.open(SRC['FC']).convert('RGB')
 a = np.asarray(fc).astype(int).sum(axis=2)
@@ -154,7 +183,7 @@ portal = Image.fromarray(res.astype(np.uint8))
 pside = save_wall('DOLYV', portal)
 
 # ------------------------------------------------------------------ preview
-pv = Image.new('RGB', (1260, 700), (20, 16, 12))
+pv = Image.new('RGB', (1900, 700), (20, 16, 12))
 for i, (im, side) in enumerate(previews):
     pv.paste(im.resize((250, 160)), (10 + i * 310, 10)); pv.paste(side.resize((125, 160)), (262 + i * 310 - 70, 180))
 pv.paste(Image.fromarray(view[1]), (10, 360)); pv.paste(Image.fromarray(view[0]), (10, 360 + 93 + 49))
