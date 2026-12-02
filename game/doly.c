@@ -10,6 +10,9 @@
 #include <libs/memman.h>
 #include "globals.h"
 #include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "temp_storage.h"
 
 static const struct {
     const char *map;
@@ -41,4 +44,25 @@ int doly_portal_bump(void) {
         return 1;
     }
     return 0;
+}
+
+// the saved state of the mine belongs to one version of DOLY.MAP: when the
+// map file changes (a new layout), the old state and respawn data are dropped
+void doly_check_state(const char *map) {
+    FILE *f;
+    uint32_t h = 2166136261u, old = 0;
+    int c;
+    if (map == NULL || istrcmp(map, "DOLY.MAP") != 0) return;
+    f = fopen_icase(build_pathname(2, gpathtable[SR_MAP], "DOLY.MAP"), "rb");
+    if (f == NULL) return;
+    while ((c = fgetc(f)) != EOF) { h ^= (uint32_t)c; h *= 16777619u; }
+    fclose(f);
+    if (temp_storage_find("doly.ver") == (int32_t)sizeof(old)) temp_storage_retrieve("doly.ver", &old, sizeof(old));
+    if (old == h) return;
+    if (old != 0 || temp_storage_find("DOLY.MAP") >= 0) {
+        SEND_LOG("(DOLY) The mine changed, its old state is dropped");
+        temp_storage_delete("DOLY.MAP");
+        temp_storage_delete("DOLY.MAP.rsp");
+    }
+    temp_storage_store("doly.ver", &h, sizeof(h));
 }

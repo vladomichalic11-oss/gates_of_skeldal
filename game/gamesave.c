@@ -409,12 +409,22 @@ int load_map_state_ex(const char *level_fname, int mapsize, char partial)
   unsigned char ver=0;
 
   strcpy(sta,level_fname);
+  doly_check_state(level_fname);   // web: a new version of the mine forgets the old state
   fsta=temp_storage_open(sta);if (fsta==NULL) return -1;
   i=0;
     if (!temp_storage_read(&ver,sizeof(ver)*1,fsta)) goto err;
     if (ver>STATE_CUR_VER) goto err;
     if (!temp_storage_read(&i,sizeof(mapsize)*1,fsta)) goto err;
-    if (mapsize!=i) goto err;
+    if (mapsize!=i) {
+        // web: the state belongs to another version of the map - start it fresh
+        char rsp[220];
+        SEND_LOG("(SAVELOAD) State of %s is for another map size (%d != %d), dropped", sta, (int)i, mapsize);
+        temp_storage_close_rd(fsta);
+        temp_storage_delete(sta);
+        snprintf(rsp, sizeof(rsp), "%s.rsp", sta);
+        temp_storage_delete(rsp);
+        return -1;
+    }
     SEND_LOG("(SAVELOAD) Loading map state for current map");
     temp_storage_read(&siz,1*sizeof(siz),fsta);
     bf=(char *)getmem(siz);
