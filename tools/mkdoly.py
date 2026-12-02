@@ -39,7 +39,8 @@ for l, rows in levels.items():
     w = {len(r) for r in rows}
     assert len(w) == 1, ('rows of level %d differ in length' % l, [len(r) for r in rows])
 
-MONSTERS = {'a': 7, 'b': 1, 'c': 12, 'B': 12}
+# the mod's own monsters (tools/mkmonsters.py -> DOLYMOBS.BIN, kept in the map)
+MONSTERS = {'a': 0, 'c': 1, 'b': 2, 'B': 3}
 FLOOR = set('.SoDU$!TabcB^>v<')    # template numbers in ENEMY.DAT
 cells = {}                                       # (layer, x, y) -> char
 for l, rows in levels.items():
