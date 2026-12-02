@@ -77,6 +77,9 @@ void materials_install_icons(void) {
             return;
         }
         material_lib_index = i;
+        // the blacksmith's house in Caredbar
+        web_copy_file("/webassets/smith/KOVACA.PCX", gpathtable[SR_GRAFIKA], "KOVACA.PCX");
+        web_copy_file("/webassets/smith/KOVACB.PCX", gpathtable[SR_GRAFIKA], "KOVACB.PCX");
         for (i = 0; i < MATERIAL_COUNT; i++) {
             char src[64];
             sprintf(src, "/webassets/materials/MAT%02d.PCX", i);

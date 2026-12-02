@@ -55,6 +55,7 @@ if(EMSCRIPTEN)
         --profiling-funcs
         --pre-js ${CMAKE_CURRENT_LIST_DIR}/web/pre.js
         --embed-file ${CMAKE_SOURCE_DIR}/assets/materials@/webassets/materials
+        --embed-file ${CMAKE_SOURCE_DIR}/assets/smith@/webassets/smith
         --exclude-file *.png
         -sPTHREAD_POOL_SIZE=16
         -sDEFAULT_PTHREAD_STACK_SIZE=4MB

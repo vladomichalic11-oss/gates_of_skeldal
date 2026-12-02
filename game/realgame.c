@@ -291,16 +291,19 @@ int load_map(const char *filename)
                   free(temp);
                   break;
          case A_STRMAIN:
+                  temp=smith_extend_textures(level_fname,temp,&size,"KOVACA.PCX");   // web: blacksmith facade
                   num_ofsets[MAIN_NUM]=ofsts-1;
                   num_ofsets_count[MAIN_NUM]=prepare_graphics(&ofsts,temp,size,pcx_fade_decomp,SR_GRAFIKA);
                   free(temp);
                   break;
          case A_STRLEFT:
+                  temp=smith_extend_textures(level_fname,temp,&size,"KOVACB.PCX");   // web: blacksmith facade
                   num_ofsets[LEFT_NUM]=ofsts-1;
                   num_ofsets_count[LEFT_NUM]=prepare_graphics(&ofsts,temp,size,pcx_fade_decomp,SR_GRAFIKA);
                   free(temp);
                   break;
          case A_STRRIGHT:
+                  temp=smith_extend_textures(level_fname,temp,&size,"KOVACB.PCX");   // web: blacksmith facade
                   num_ofsets[RIGHT_NUM]=ofsts-1;
                   num_ofsets_count[RIGHT_NUM] = prepare_graphics(&ofsts,temp,size,pcx_fade_decomp,SR_GRAFIKA);
                   free(temp);
@@ -425,6 +428,7 @@ int load_map(const char *filename)
         }
      respawn_after_map_state(st);
      if (st==0 && mob_respawn_on_enter) respawn_mobs_on_enter(loadlevel.start_pos);
+     smith_patch_wall();
      }
   mob_respawn_on_enter=0;
   doNotLoadMapState=0;

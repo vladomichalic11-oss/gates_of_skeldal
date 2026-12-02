@@ -495,6 +495,7 @@ void restore_current_map() //pouze obnovuje ulozeny stav aktualni mapy
   free(map_coord);       //uvolni minfo informace
   load_org_map(level_fname,&map_sides,&map_sectors,&map_coord,NULL); //nahrej originalni mapu
   load_map_state(); //nahrej ulozenou mapu
+  smith_patch_wall();   // web: blacksmith facade
   for(i=1;i<mapsize*4;i++) call_macro(i,MC_STARTLEV);
   }
 

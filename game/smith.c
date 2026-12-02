@@ -456,3 +456,39 @@ const unsigned char *web_smith_icons(void) { return icon_buf; }
 static volatile int door_bumps = 0;
 void smith_door_bump(void) { door_bumps = door_bumps + 1; }
 int web_smith_door_bumps(void) { return door_bumps; }
+
+/* ------------------------------------------------------------------------
+ * The blacksmith's house: the wall with his door in Caredbar gets its own
+ * texture (front KOVACA.PCX 500x750, side KOVACB.PCX 150x750). The name is
+ * added at the end of the texture lists of the map and the side is pointed
+ * to it after the map (and its saved state) is loaded.
+ * ------------------------------------------------------------------------ */
+
+static int smith_wall_index = 0;     // 1-based number of the texture, 0 = none
+
+void *smith_extend_textures(const char *map, void *names, int32_t *size, const char *name) {
+    char *n;
+    char *end, *p;
+    int count = 0;
+    size_t len = strlen(name) + 1;
+    if (map == NULL || istrcmp(map, SMITH_MAP) != 0) return names;
+    if (!test_file_exist(SR_GRAFIKA, (char *)name)) { smith_wall_index = 0; return names; }
+    n = (char *)realloc(names, *size + len);
+    if (n == NULL) return names;
+    memcpy(n + *size, name, len);
+    *size += (int32_t)len;
+    for (p = n, end = n + *size; p < end; p = strchr(p, 0) + 1) count++;
+    smith_wall_index = count;          // the same position in all three lists
+    return n;
+}
+
+void smith_patch_wall(void) {
+    TSTENA *w;
+    if (!smith_wall_index || level_fname == NULL || istrcmp(level_fname, SMITH_MAP) != 0) return;
+    if (SMITH_SECTOR >= mapsize) return;
+    w = map_sides + SMITH_SECTOR * 4 + SMITH_DIR;
+    w->prim = (uint8_t)smith_wall_index;
+    w->sec = 0;                        // the facade has its own door
+    w->prim_anim = 0;
+    w->sec_anim = 0;
+}
