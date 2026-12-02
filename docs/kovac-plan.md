@@ -10,6 +10,9 @@ Zistenia z dát: steny = 1 obrázok spredu (500x750, horná časť 500x320 je pr
 ## Hotové
 - web-45: materiály a drop (game/materials.c, assets/materials, tools/mkicons.py v ~/tools)
 - web-50: stakovanie v batohu (počet v TITEM.rezerva[9], max 999, meno "X (N)", cena a váha podľa počtu)
+- web-54: kováč (game/smith.c, web/shell/smith.js): +1..+9, recepty podľa triedy predmetu (cena) a poradia oblastí,
+  vylepšený predmet = unikátna kópia (rezerva[7]=pôvodný, [8]=úroveň, [10]=0x5EDB), skripty ho berú ako pôvodný (item_base_id)
+- test: konzola "portal-jump CAREDBAR.MAP", "goto-sector 603 3", "add-money N", "give i<id>|x<k>"
 - test: konzola "summon x<k>" (aj z JS: Module.ccall('web_console',...)), Module._web_get_materials_debug()
 
 ## Kroky
