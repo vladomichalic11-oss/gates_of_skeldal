@@ -1030,9 +1030,18 @@ int item_base_id(int item);
 int item_upgrade_level(int item);
 int smith_here(void);
 void smith_door_bump(void);
-void *smith_extend_textures(const char *map, void *names, int32_t *size, const char *name);
+void *smith_extend_textures(const char *map, void *names, int32_t *size, int side);
 void smith_patch_wall(void);
 void smith_poll(void);
+short smith_create_item(int base_id, int lvl);
+int smith_pick_item(int32_t lo, int32_t hi, unsigned seed);
+int smith_party_max_upgrade(int kind);
+// quest giver Elfir of the web version (elfir.c)
+int elfir_here(void);
+void elfir_door_bump(void);
+void elfir_poll(void);
+void elfir_sync(void);
+uint32_t bestiary_material_mask(void);
 short create_unique_item(const TITEM *it);//vytvari jedinecnou vec pro hru (jako duplikat niceho :-))
 int calculate_weight(THUMAN *p);
 int weigth_defect(THUMAN *p);

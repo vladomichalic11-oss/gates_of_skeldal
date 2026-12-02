@@ -291,19 +291,19 @@ int load_map(const char *filename)
                   free(temp);
                   break;
          case A_STRMAIN:
-                  temp=smith_extend_textures(level_fname,temp,&size,"KOVACA.PCX");   // web: blacksmith facade
+                  temp=smith_extend_textures(level_fname,temp,&size,0);   // web: houses in Caredbar
                   num_ofsets[MAIN_NUM]=ofsts-1;
                   num_ofsets_count[MAIN_NUM]=prepare_graphics(&ofsts,temp,size,pcx_fade_decomp,SR_GRAFIKA);
                   free(temp);
                   break;
          case A_STRLEFT:
-                  temp=smith_extend_textures(level_fname,temp,&size,"KOVACB.PCX");   // web: blacksmith facade
+                  temp=smith_extend_textures(level_fname,temp,&size,1);   // web: houses in Caredbar
                   num_ofsets[LEFT_NUM]=ofsts-1;
                   num_ofsets_count[LEFT_NUM]=prepare_graphics(&ofsts,temp,size,pcx_fade_decomp,SR_GRAFIKA);
                   free(temp);
                   break;
          case A_STRRIGHT:
-                  temp=smith_extend_textures(level_fname,temp,&size,"KOVACB.PCX");   // web: blacksmith facade
+                  temp=smith_extend_textures(level_fname,temp,&size,1);   // web: houses in Caredbar
                   num_ofsets[RIGHT_NUM]=ofsts-1;
                   num_ofsets_count[RIGHT_NUM] = prepare_graphics(&ofsts,temp,size,pcx_fade_decomp,SR_GRAFIKA);
                   free(temp);
@@ -432,6 +432,7 @@ int load_map(const char *filename)
      }
   mob_respawn_on_enter=0;
   doNotLoadMapState=0;
+  elfir_sync();   // web: quests of Elfir follow the loaded game
   current_map_hash = fnv1a_hash(filename);
   const char * hash_str = map_hash_to_string(current_map_hash);
   temp_storage_store(hash_str, filename, strlen(filename));
@@ -1617,6 +1618,7 @@ void step_zoom(char smer)
   call_macro(sid,MC_EXIT);
   nopass=(map_sides[sid].flags & SD_PLAY_IMPS);
   if (nopass && smer==0 && smith_here()) smith_door_bump();   // web: walking into the blacksmith's door
+  if (nopass && smer==0 && elfir_here()) elfir_door_bump();   // web: walking into Elfir's door
   if (nopass) call_macro(sid,MC_PASSFAIL);else call_macro(sid,MC_PASSSUC);
   if (cur_mode==MD_PRESUN)
      {

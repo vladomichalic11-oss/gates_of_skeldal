@@ -19,6 +19,7 @@ add_custom_command(
 SET(files automap.c
 materials.c
 smith.c
+elfir.c
 clk_map.c
 dialogy.c
 dump.cpp

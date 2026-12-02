@@ -68,7 +68,7 @@ if(EMSCRIPTEN)
         -sFORCE_FILESYSTEM=1
         -sENVIRONMENT=web,worker
         -lidbfs.js
-        "-sEXPORTED_FUNCTIONS=['_main','_web_set_rclick_mode','_web_get_rclick_mode','_web_push_key','_web_set_canvas_size','_web_set_display_mode','_web_in_battle','_web_set_ctrl_mode','_web_get_stat_points','_web_click_stat','_web_get_gesture_mode','_web_tap','_web_set_options','_web_get_bestiary','_web_get_kills','_web_give_reward','_web_get_party_level','_web_get_respawn_report','_web_get_respawn_names','_web_console','_web_get_materials_debug','_web_smith','_web_smith_seq','_web_smith_text','_web_smith_icon_data','_web_smith_here','_web_smith_bumps']"
+        "-sEXPORTED_FUNCTIONS=['_main','_web_set_rclick_mode','_web_get_rclick_mode','_web_push_key','_web_set_canvas_size','_web_set_display_mode','_web_in_battle','_web_set_ctrl_mode','_web_get_stat_points','_web_click_stat','_web_get_gesture_mode','_web_tap','_web_set_options','_web_get_bestiary','_web_get_kills','_web_give_reward','_web_get_party_level','_web_get_respawn_report','_web_get_respawn_names','_web_console','_web_get_materials_debug','_web_smith','_web_smith_seq','_web_smith_text','_web_smith_icon_data','_web_smith_here','_web_smith_bumps','_web_elfir','_web_elfir_seq','_web_elfir_text','_web_elfir_save','_web_elfir_state','_web_elfir_state_epoch','_web_elfir_pos','_web_elfir_at_door','_web_elfir_bumps']"
         "-sEXPORTED_RUNTIME_METHODS=['FS','callMain','UTF8ToString','HEAPU8','ccall']"
     )
     message(STATUS "Building for Web (Emscripten)")

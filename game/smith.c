@@ -458,37 +458,105 @@ void smith_door_bump(void) { door_bumps = door_bumps + 1; }
 int web_smith_door_bumps(void) { return door_bumps; }
 
 /* ------------------------------------------------------------------------
- * The blacksmith's house: the wall with his door in Caredbar gets its own
- * texture (front KOVACA.PCX 500x750, side KOVACB.PCX 150x750). The name is
- * added at the end of the texture lists of the map and the side is pointed
- * to it after the map (and its saved state) is loaded.
+ * Houses of the web version in Caredbar: the wall with the door of the
+ * blacksmith and of Elfir gets its own texture (front xxxA.PCX 500x750,
+ * side xxxB.PCX 150x750). The names are added at the end of the texture
+ * lists of the map and the sides are pointed to them after the map (and
+ * its saved state) is loaded.
  * ------------------------------------------------------------------------ */
 
-static int smith_wall_index = 0;     // 1-based number of the texture, 0 = none
+static struct {
+    int sector, dir;
+    const char *front, *side;
+    int index;                         // 1-based number of the texture, 0 = none
+} houses[] = {
+    {SMITH_SECTOR, SMITH_DIR, "KOVACA.PCX", "KOVACB.PCX", 0},
+    {697, 2, "ELFIRA.PCX", "ELFIRB.PCX", 0},
+};
+#define HOUSE_COUNT ((int)(sizeof(houses)/sizeof(houses[0])))
 
-void *smith_extend_textures(const char *map, void *names, int32_t *size, const char *name) {
-    char *n;
-    char *end, *p;
-    int count = 0;
-    size_t len = strlen(name) + 1;
+// side: 0 = list of front textures, 1 = lists of side textures
+void *smith_extend_textures(const char *map, void *names, int32_t *size, int side) {
+    char *n = (char *)names;
+    int i;
     if (map == NULL || istrcmp(map, SMITH_MAP) != 0) return names;
-    if (!test_file_exist(SR_GRAFIKA, (char *)name)) { smith_wall_index = 0; return names; }
-    n = (char *)realloc(names, *size + len);
-    if (n == NULL) return names;
-    memcpy(n + *size, name, len);
-    *size += (int32_t)len;
-    for (p = n, end = n + *size; p < end; p = strchr(p, 0) + 1) count++;
-    smith_wall_index = count;          // the same position in all three lists
+    for (i = 0; i < HOUSE_COUNT; i++) {
+        const char *name = side ? houses[i].side : houses[i].front;
+        size_t len = strlen(name) + 1;
+        char *end, *p, *m;
+        int count = 0;
+        if (!test_file_exist(SR_GRAFIKA, (char *)houses[i].front) ||
+            !test_file_exist(SR_GRAFIKA, (char *)houses[i].side)) { houses[i].index = 0; continue; }
+        m = (char *)realloc(n, *size + len);
+        if (m == NULL) { houses[i].index = 0; continue; }
+        n = m;
+        memcpy(n + *size, name, len);
+        *size += (int32_t)len;
+        for (p = n, end = n + *size; p < end; p = strchr(p, 0) + 1) count++;
+        houses[i].index = count;       // the same position in all three lists
+    }
     return n;
 }
 
 void smith_patch_wall(void) {
-    TSTENA *w;
-    if (!smith_wall_index || level_fname == NULL || istrcmp(level_fname, SMITH_MAP) != 0) return;
-    if (SMITH_SECTOR >= mapsize) return;
-    w = map_sides + SMITH_SECTOR * 4 + SMITH_DIR;
-    w->prim = (uint8_t)smith_wall_index;
-    w->sec = 0;                        // the facade has its own door
-    w->prim_anim = 0;
-    w->sec_anim = 0;
+    int i;
+    if (level_fname == NULL || istrcmp(level_fname, SMITH_MAP) != 0) return;
+    for (i = 0; i < HOUSE_COUNT; i++) {
+        TSTENA *w;
+        if (!houses[i].index || houses[i].sector >= mapsize) continue;
+        w = map_sides + houses[i].sector * 4 + houses[i].dir;
+        w->prim = (uint8_t)houses[i].index;
+        w->sec = 0;                    // the facade has its own door
+        w->prim_anim = 0;
+        w->sec_anim = 0;
+    }
+}
+
+/* ------------------------------------------------------------------------
+ * for the quest giver (elfir.c)
+ * ------------------------------------------------------------------------ */
+
+// a new copy of the original item raised to the level (0 = the original)
+short smith_create_item(int base_id, int lvl) {
+    TITEM it;
+    if (base_id <= 0 || base_id > it_count_orgn) return 0;
+    if (lvl <= 0 || !item_upgradable(base_id)) return (short)base_id;
+    if (lvl > UPGRADE_MAX) lvl = UPGRADE_MAX;
+    upgraded_item(glob_items + base_id - 1, base_id, lvl, &it);
+    return create_unique_item(&it);
+}
+
+// a random original item that can be upgraded, price lo..hi (0 = none)
+int smith_pick_item(int32_t lo, int32_t hi, unsigned seed) {
+    int cand[512], n = 0, i;
+    for (i = 1; i <= it_count_orgn && n < 512; i++) {
+        const TITEM *t = glob_items + i - 1;
+        int32_t p;
+        if (!item_upgradable(i)) continue;
+        if (t->flags & (ITF_NOREMOVE | ITF_DESTROY)) continue;
+        if (!t->jmeno[0] || t->ikona < 0) continue;
+        p = item_price(t);
+        if (p >= lo && p <= hi) cand[n++] = i;
+    }
+    if (!n) return 0;
+    return cand[seed % (unsigned)n];
+}
+
+// highest upgrade of an item the party carries (kind: 0 any, 1 weapon, 2 armour)
+int smith_party_max_upgrade(int kind) {
+    int i, j, best = 0;
+    for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].lives) {
+        short *lists[3] = {postavy[i].inv, postavy[i].wearing, postavy[i].prsteny};
+        int sizes[3] = {postavy[i].inv_size, HUMAN_PLACES, HUMAN_RINGS};
+        int l;
+        for (l = 0; l < 3; l++) for (j = 0; j < sizes[l]; j++) {
+            int it = lists[l][j], lv;
+            if (it <= 0 || it > item_count) continue;
+            lv = item_upgrade_level(it);
+            if (kind == 1 && glob_items[it - 1].druh == TYP_ZBROJ) continue;
+            if (kind == 2 && glob_items[it - 1].druh != TYP_ZBROJ) continue;
+            if (lv > best) best = lv;
+        }
+    }
+    return best;
 }

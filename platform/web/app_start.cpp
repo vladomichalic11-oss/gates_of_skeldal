@@ -36,6 +36,15 @@ const unsigned char *web_smith_icons(void);
 int smith_here(void);
 int web_smith_door_bumps(void);
 extern char web_respawn_names[512];
+int elfir_here(void);
+int web_elfir_door_bumps(void);
+int web_elfir_request(const char *cmd);
+int web_elfir_answer_seq(void);
+const char *web_elfir_answer(void);
+void web_elfir_put(const char *text, int epoch);
+const char *web_elfir_blob(void);
+int web_elfir_epoch(void);
+const char *web_elfir_where(void);
 
 // bestiary page: JSON, names in windows-1250
 EMSCRIPTEN_KEEPALIVE const char *web_get_bestiary(void) {
@@ -69,6 +78,16 @@ EMSCRIPTEN_KEEPALIVE const char *web_smith_text(void) { return web_smith_json();
 EMSCRIPTEN_KEEPALIVE const unsigned char *web_smith_icon_data(void) { return web_smith_icons(); }
 EMSCRIPTEN_KEEPALIVE int web_smith_here(void) { return smith_here(); }
 EMSCRIPTEN_KEEPALIVE int web_smith_bumps(void) { return web_smith_door_bumps(); }
+// Elfir, the quest giver: commands as text, quest state kept in the save
+EMSCRIPTEN_KEEPALIVE int web_elfir(const char *cmd) { return web_elfir_request(cmd); }
+EMSCRIPTEN_KEEPALIVE int web_elfir_seq(void) { return web_elfir_answer_seq(); }
+EMSCRIPTEN_KEEPALIVE const char *web_elfir_text(void) { return web_elfir_answer(); }
+EMSCRIPTEN_KEEPALIVE void web_elfir_save(const char *text, int epoch) { web_elfir_put(text, epoch); }
+EMSCRIPTEN_KEEPALIVE const char *web_elfir_state(void) { return web_elfir_blob(); }
+EMSCRIPTEN_KEEPALIVE int web_elfir_state_epoch(void) { return web_elfir_epoch(); }
+EMSCRIPTEN_KEEPALIVE const char *web_elfir_pos(void) { return web_elfir_where(); }
+EMSCRIPTEN_KEEPALIVE int web_elfir_at_door(void) { return elfir_here(); }
+EMSCRIPTEN_KEEPALIVE int web_elfir_bumps(void) { return web_elfir_door_bumps(); }
 EMSCRIPTEN_KEEPALIVE int web_get_party_level(void) {
     return web_party_level();
 }

@@ -2727,6 +2727,7 @@ static void respawn_mobs_tick(void) {
   reward_apply();
   web_console_poll();
   smith_poll();
+  elfir_poll();
   respawn_legacy_fix();
   if (now < respawn_next_check) return;
   respawn_next_check = now + RESPAWN_STAY_INTERVAL_MS;
@@ -2983,6 +2984,22 @@ static void bestiary_build_json(void) {
   }
   snprintf(out + pos, sizeof(out) - pos, "]");
   memcpy(bestiary_json, out, sizeof(out));
+}
+
+// materials whose monsters the party has already killed (bit k = material k)
+uint32_t bestiary_material_mask(void) {
+  BESTIARY_ENTRY b[BESTIARY_MAX];
+  int n = bestiary_load(b), k;
+  uint32_t mask = 0;
+  for (k = 0; k < n; k++) {
+      char name[sizeof(b[k].name) + 1];
+      int m;
+      memcpy(name, b[k].name, sizeof(b[k].name));
+      name[sizeof(b[k].name)] = 0;
+      m = material_for_monster(name);
+      if (m >= 0 && m < 32) mask |= 1u << m;
+  }
+  return mask;
 }
 
 const char *web_bestiary_json(void) {

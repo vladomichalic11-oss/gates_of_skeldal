@@ -512,6 +512,7 @@ function setupControls() {
   Achievements.init();
   Quests.init();
   Smith.init();
+  Elfir.init();
 
   const input = $('kbd-input');
   const stop = (ev) => ev.stopPropagation();

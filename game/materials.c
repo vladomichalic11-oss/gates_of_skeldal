@@ -80,6 +80,9 @@ void materials_install_icons(void) {
         // the blacksmith's house in Caredbar
         web_copy_file("/webassets/smith/KOVACA.PCX", gpathtable[SR_GRAFIKA], "KOVACA.PCX");
         web_copy_file("/webassets/smith/KOVACB.PCX", gpathtable[SR_GRAFIKA], "KOVACB.PCX");
+        // Elfir's house
+        web_copy_file("/webassets/smith/ELFIRA.PCX", gpathtable[SR_GRAFIKA], "ELFIRA.PCX");
+        web_copy_file("/webassets/smith/ELFIRB.PCX", gpathtable[SR_GRAFIKA], "ELFIRB.PCX");
         for (i = 0; i < MATERIAL_COUNT; i++) {
             char src[64];
             sprintf(src, "/webassets/materials/MAT%02d.PCX", i);
@@ -241,7 +244,7 @@ int material_count(int item) {
     return c < 1 ? 1 : c;
 }
 
-static void material_set_count(int item, int count) {
+void material_set_count(int item, int count) {
     TITEM *t = glob_items + item - 1;
     int k = t->rezerva[11];
     int32_t price = (int32_t)materials[k].price * count;

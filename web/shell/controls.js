@@ -36,7 +36,7 @@ const CONTROLS = {
   options: { label: '⚙', sub: 'možnosti', special: 'options', group: 'Hra', name: 'Možnosti (obťažnosť, hlad)' },
   bestiary:{ label: 'Bestiár', special: 'bestiary', group: 'Hra', name: 'Bestiár – zabité príšery a bonusy' },
   achieve: { label: 'Úspechy', special: 'achieve', group: 'Hra', name: 'Úspechy' },
-  quests:  { label: 'Výzvy', sub: 'denné', special: 'quests', group: 'Hra', name: 'Denné lovecké výzvy' },
+  quests:  { label: 'Výpravy', sub: 'a výzvy', special: 'quests', group: 'Hra', name: 'Výpravy od Elfira a denné výzvy' },
   // battle
   attack:  { label: 'Útok', key: 65, group: 'Boj', name: 'Útok (F8)', battle: true },
   magic:   { label: 'Mágia', key: 64, group: 'Boj', name: 'Mágia (F7)', battle: true },

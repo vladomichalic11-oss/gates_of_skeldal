@@ -525,6 +525,11 @@ const Quests = (() => {
     ensureDay();
     const box = document.getElementById('quests-list');
     box.innerHTML = '';
+    if (typeof Elfir !== 'undefined') box.appendChild(Elfir.activeBox());
+    const title = document.createElement('div');
+    title.className = 'opt-title';
+    title.textContent = 'Denné výzvy';
+    box.appendChild(title);
     const head = document.createElement('div');
     head.className = 'ach-count';
     const done = state.quests.filter((q) => q.done).length;
@@ -578,5 +583,8 @@ const Quests = (() => {
     document.getElementById('quests-close').addEventListener('click', close);
     setInterval(poll, POLL_MS);
   }
-  return { init, open, close };
+  function refresh() {
+    if (!document.getElementById('quests').classList.contains('hidden')) render();
+  }
+  return { init, open, close, refresh };
 })();
