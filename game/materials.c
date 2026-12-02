@@ -47,6 +47,11 @@ static const MATERIAL_DEF materials[] = {
   {"Ohniv*", "\x92" "hav" "\x98" " uhl" "\xA1" "k", "Kus l" "\xA0" "vy, kter" "\x98" " nevychladne", 30, 15},  // 15 Žhavý uhlík
   {"Tworg", "Roh tworga", "Zahnut" "\x98" " roh s chlupy", 40, 15},  // 16 Roh tworga
   {"Ohniv*drak", "Ohniv" "\xA0" " " "\xA8" "upina", "\x92" "hnouc" "\xA1" " " "\xA8" "upina ohniv" "\x82" "ho draka", 100, 80},  // 17 Ohnivá šupina
+  // Zapomenuté doly (second icon library)
+  {"Proklet" "\x98" " horn" "\xA1" "k", "Proklet" "\x98" " kahan", "Lampa s proklet" "\x98" "m plamenem", 30, 10},  // 18 Prokletý kahan
+  {"D" "\x96" "ln" "\xA1" " zlobr", "Zlob" "\xA9" "\xA1" " kel", "Vylomen" "\x98" " kel d" "\x96" "ln" "\xA1" "ho zlobra", 50, 15},  // 19 Zlobří kel
+  {"Krystalov" "\x98" " pavouk", "Krystal z h" "\xA9" "betu", "Fialov" "\x98" " krystal s chitinem", 40, 14},  // 20 Krystal z hřbetu
+  {"Str" "\xA0" "\x91" "ce hlubin", "Srdce hlubin", "K" "\xA0" "men se " "\x91" "hnouc" "\xA1" "mi " "\x91" "ilami", 100, 150},  // 21 Srdce hlubin
 };
 
 #define IT_LIB_SIZE_PUBLIC 18      // icons in one IKONYnn.LIB
@@ -78,6 +83,10 @@ void materials_install_icons(void) {
             return;
         }
         material_lib_index = i;
+        // materials 18.. live in the next library
+        sprintf(name, "IKONY%02d.LIB", i + 1);
+        if (!web_copy_file("/webassets/materials/MATERIA2.LIB", gpathtable[SR_ITEMS], name))
+            SEND_LOG("(MATERIALS) Second icon library not installed");
         // the blacksmith's house in Caredbar
         web_copy_file("/webassets/smith/KOVACA.PCX", gpathtable[SR_GRAFIKA], "KOVACA.PCX");
         web_copy_file("/webassets/smith/KOVACB.PCX", gpathtable[SR_GRAFIKA], "KOVACB.PCX");
@@ -313,6 +322,8 @@ int material_merge_list(short *inv, int inv_size, short *list) {
 }
 
 int materials_icon_base(void) { return material_icon_base; }
+
+int material_total(void) { return MATERIAL_COUNT; }
 
 const char *material_name(int k) {
     return k >= 0 && k < MATERIAL_COUNT ? materials[k].name : "";

@@ -16,9 +16,9 @@ const Elfir = (() => {
   const MATS = ['Skřetí ruda', 'Strygí odvar', 'Tětiva dryády', 'Tesák apagha', 'Upíří blána',
     'Esence ducha', 'Černá ocel', 'Rituální pečeť', 'Piraní zub', 'Vodní jádro', 'Pavoučí vlákno',
     'Grifoní dráp', 'Magický krystal', 'Kost golema', 'Dračí šupina', 'Žhavý uhlík', 'Roh tworga',
-    'Ohnivá šupina'];
+    'Ohnivá šupina', 'Prokletý kahan', 'Zlobří kel', 'Krystal z hřbetu', 'Srdce hlubin'];
   // order in which the party meets the materials (as at the blacksmith)
-  const LADDER = [0, 1, 5, 16, 2, 3, 4, 6, 7, 11, 12, 8, 9, 15, 10];
+  const LADDER = [0, 1, 5, 16, 18, 20, 19, 2, 3, 4, 6, 7, 11, 12, 8, 9, 15, 10];
   const QUOTES = [
     '„Rovenland ukrývá mnohá tajemství. Máte-li odvahu, mám pro vás práci.“',
     '„Staré mapy nelžou. Jen je třeba umět je číst.“',

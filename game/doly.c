@@ -66,3 +66,56 @@ void doly_check_state(const char *map) {
     }
     temp_storage_store("doly.ver", &h, sizeof(h));
 }
+
+/* ------------------------------------------------------------------------
+ * Loot of the mine's monsters: items of the game besides money (the money
+ * is in the monster records) and materials. Items are numbers in ITEMS.DAT
+ * (1-based); an item whose place does not match is left out, so another
+ * edition of ITEMS.DAT cannot drop something strange.
+ * ------------------------------------------------------------------------ */
+
+#define IT_KOZENA_VESTA     2    // Kožená vesta (armour)
+#define IT_KROUZKOVA_ZBROJ  3    // Kroužková zbroj (armour)
+#define IT_DVOUBRITA_SEKYRA 20   // Dvoubřitá sekyra (weapon)
+#define IT_VYSOKE_BOTY      23   // Vysoké kožené boty
+#define IT_LECIVY_LEKTVAR   40   // Léčivý lektvar
+#define IT_MANA_LEKTVAR     41   // Mana lektvar
+
+typedef struct { short item; short chance; short place; } DOLY_LOOT;   // chance in tenths of a percent
+
+static const struct {
+    const char *name;            // monster name (Kamenicky)
+    DOLY_LOOT loot[6];
+} doly_loot[] = {
+    {"Proklet" "\x98" " horn" "\xA1" "k", {      // Prokletý horník
+        {IT_LECIVY_LEKTVAR, 200, PL_NIKAM}, {IT_VYSOKE_BOTY, 80, PL_NOHY}, {IT_KOZENA_VESTA, 40, PL_TELO_H}, {0, 0, 0}}},
+    {"D" "\x96" "ln" "\xA1" " zlobr", {          // Důlní zlobr
+        {IT_DVOUBRITA_SEKYRA, 120, PL_RUKA}, {IT_KOZENA_VESTA, 70, PL_TELO_H}, {IT_KROUZKOVA_ZBROJ, 35, PL_TELO_H},
+        {IT_LECIVY_LEKTVAR, 150, PL_NIKAM}, {0, 0, 0}}},
+    {"Krystalov" "\x98" " pavouk", {             // Krystalový pavouk
+        {IT_MANA_LEKTVAR, 220, PL_NIKAM}, {IT_LECIVY_LEKTVAR, 100, PL_NIKAM}, {0, 0, 0}}},
+    {"Str" "\xA0" "\x91" "ce hlubin", {          // Strážce hlubin: always
+        {IT_KROUZKOVA_ZBROJ, 1000, PL_TELO_H}, {IT_LECIVY_LEKTVAR, 1000, PL_NIKAM}, {IT_LECIVY_LEKTVAR, 1000, PL_NIKAM},
+        {IT_MANA_LEKTVAR, 1000, PL_NIKAM}, {0, 0, 0}}},
+};
+
+// fills a 0-terminated list with the loot of a killed monster; elites roll twice as well
+int doly_roll_loot(const char *name, int elite, short *out, int max) {
+    size_t m;
+    int n = 0, i;
+    for (m = 0; m < sizeof(doly_loot) / sizeof(doly_loot[0]); m++) {
+        if (strcmp(name, doly_loot[m].name) != 0) continue;
+        for (i = 0; doly_loot[m].loot[i].item && n < max - 1; i++) {
+            const DOLY_LOOT *l = &doly_loot[m].loot[i];
+            int chance = elite ? l->chance * 2 : l->chance;
+            if (l->item > it_count_orgn) continue;
+            if (glob_items[l->item - 1].umisteni != l->place) continue;
+            if (rnd(1000) >= chance) continue;
+            out[n++] = l->item;
+        }
+        break;
+    }
+    out[n] = 0;
+    if (n) SEND_LOG("(DOLY) Loot of '%s': %d items", name, n);
+    return n;
+}

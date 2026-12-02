@@ -316,7 +316,7 @@ static void cmd_info(void) {
     if (level_fname) list_cb(level_fname, &l);
     jadd("{\"here\":%d,\"map\":\"%s\",\"sector\":%d,\"money\":%d,\"mats\":[",
          elfir_here(), level_fname ? level_fname : "", (int)viewsector, (int)money);
-    for (k = 0; k < 18; k++) jadd("%s%d", k ? "," : "", party_material(k));
+    for (k = 0; k < material_total(); k++) jadd("%s%d", k ? "," : "", party_material(k));
     jadd("],\"known\":%u,\"up\":[%d,%d,%d],\"maps\":[", (unsigned)known,
          smith_party_max_upgrade(0), smith_party_max_upgrade(1), smith_party_max_upgrade(2));
     for (i = 0; i < l.n; i++) {
@@ -384,7 +384,7 @@ static const char *cmd_take(const int *v, int nv) {
     int i;
     if (!elfir_here()) return "away";
     for (i = 0; i + 1 < nv; i += 2)
-        if (v[i] < 0 || v[i] >= 18 || party_material(v[i]) < v[i + 1]) return "mats";
+        if (v[i] < 0 || v[i] >= material_total() || party_material(v[i]) < v[i + 1]) return "mats";
     for (i = 0; i + 1 < nv; i += 2) party_take_material(v[i], v[i + 1]);
     return "ok";
 }

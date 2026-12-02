@@ -1019,6 +1019,8 @@ void materials_install_icons(void);
 void materials_register_pictures(int *hl);
 void materials_fixup_items(void);
 short material_create(int k);
+int material_total(void);
+int doly_roll_loot(const char *name, int elite, short *out, int max);
 int material_of_item(int item);
 int material_for_monster(const char *name);
 short material_roll_drop(const char *name, int elite);

@@ -1407,6 +1407,11 @@ void mob_check_death(int num,TMOB *p)
       mat[0] = material_roll_drop(p->name, num >= 0 && num < MAX_MOBS && mob_elite[num]);
       if (mat[0]) push_item(sect, select_drop_inventory_place(p), mat);
   }
+  {   // web: items from the monsters of Zapomenuté doly
+      short loot[8];
+      if (doly_roll_loot(p->name, num >= 0 && num < MAX_MOBS && mob_elite[num], loot, 8))
+          push_item(sect, select_drop_inventory_place(p), loot);
+  }
   drop_inventory(p);
   if (mob_map[sect]==num+MOB_START) mob_map[sect]=p->next;
   else

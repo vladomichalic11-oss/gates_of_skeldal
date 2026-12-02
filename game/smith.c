@@ -40,6 +40,9 @@ static const struct { int mat; float avail; } ladder[] = {
     { 1,  5.6f},   // Strygí odvar      - skřetí jeskyně
     { 5,  6.0f},   // Esence ducha      - soutěska duší, začarovaný les
     {16,  4.4f},   // Roh tworga        - pláně
+    {18,  5.4f},   // Prokletý kahan    - zapomenuté doly
+    {20,  2.8f},   // Krystal z hřbetu  - zapomenuté doly
+    {19,  2.5f},   // Zlobří kel        - zapomenuté doly
     { 2,  8.5f},   // Tětiva dryády     - les dryád
     { 3,  8.0f},   // Tesák apagha      - temný les
     { 4,  3.5f},   // Upíří blána       - temný les
@@ -55,13 +58,14 @@ static const struct { int mat; float avail; } ladder[] = {
 #define LADDER_SIZE ((int)(sizeof(ladder)/sizeof(ladder[0])))
 
 // item strength class 0..4: where on the ladder it starts and ends
-static const int class_start[5] = {0, 1, 3, 5, 7};
-static const int class_end[5]   = {6, 8, 10, 12, 14};
+static const int class_start[5] = {0, 1, 3, 8, 10};
+static const int class_end[5]   = {9, 11, 13, 15, 17};
 static const float class_mult[5] = {0.6f, 0.8f, 1.0f, 1.15f, 1.3f};
 
 #define RARE_BONE 13      // Kost golema
 #define RARE_ICE 14       // Dračí šupina
 #define RARE_FIRE 17      // Ohnivá šupina
+#define RARE_DEEP 21      // Srdce hlubin - the heart of a stone guardian, stands in for Kost golema
 
 int material_count(int item);
 int material_of_item(int item);
@@ -241,6 +245,8 @@ static int round_count(float f) {
     return c < 1 ? 1 : c;
 }
 
+static int party_material(int k);
+
 static void upgrade_cost(const TITEM *base, int lvl, UPGRADE_COST *c) {
     int cls = item_class(base);
     int pos = class_start[cls] + (int)lroundf((float)(lvl - 1) * (class_end[cls] - class_start[cls]) / (UPGRADE_MAX - 1));
@@ -266,6 +272,8 @@ static void upgrade_cost(const TITEM *base, int lvl, UPGRADE_COST *c) {
     // the strongest: a rare piece too
     if ((cls == 4 && lvl >= 5) || (cls == 3 && lvl >= 7)) {
         c->mat[c->n] = lvl >= 9 ? RARE_FIRE : lvl >= 7 ? RARE_ICE : RARE_BONE;
+        if (c->mat[c->n] == RARE_BONE && party_material(RARE_BONE) < 1 && party_material(RARE_DEEP) >= 1)
+            c->mat[c->n] = RARE_DEEP;
         c->count[c->n++] = 1;
     }
     if (price <= 0 || price > 1000000) price = 25;
@@ -428,7 +436,7 @@ static void smith_build_json(const char *result) {
     }
     if (json[json_len - 1] == ',') json_len--;
     jadd("],\"mats\":[");
-    for (k = 0; k < 18; k++) {
+    for (k = 0; k < material_total(); k++) {
         int ib = materials_icon_base();
         jadd("%s[%d,", k ? "," : "", party_material(k));
         jstr(material_name(k));

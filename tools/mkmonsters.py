@@ -24,16 +24,16 @@ def kam(text): return bytes(W2K.get(b, b) for b in text.encode('cp1250'))
 MONSTERS = [
     dict(name='Prokletý horník', base='HORNIK', sheet='11be0e62-image.png', height=245, tpl=8,
          st=dict(sila=55, pohyb=20, obrat=22, hp=90, obrana=(5, 11), utok=(14, 24), reg=3, dmg=0,
-                 res=(0, 0, 10, 0, 10), exp=450, bonus=50, money=15, stay=0x07)),
+                 res=(0, 0, 10, 0, 10), exp=450, bonus=50, money=35, stay=0x07)),
     dict(name='Důlní zlobr', base='ZLOBR_', sheet='bee82d2d-image.png', height=275, tpl=21,
          st=dict(sila=110, pohyb=14, obrat=14, hp=150, obrana=(7, 12), utok=(20, 32), reg=3, dmg=5,
-                 res=(0, 0, 15, 0, 0), exp=650, bonus=70, money=25, stay=0x0d)),
+                 res=(0, 0, 15, 0, 0), exp=650, bonus=70, money=55, stay=0x0d)),
     dict(name='Krystalový pavouk', base='KRYPAV', sheet='98155405-image.png', height=150, tpl=7,
          st=dict(sila=60, pohyb=35, obrat=30, hp=80, obrana=(8, 14), utok=(14, 22), reg=4, dmg=8,
-                 res=(0, 0, 25, 0, 0), exp=550, bonus=60, money=0, stay=0x0f)),
+                 res=(0, 0, 25, 0, 0), exp=550, bonus=60, money=20, stay=0x0f)),
     dict(name='Strážce hlubin', base='STRAZC', sheet='bc6ebb4d-image.png', height=315, tpl=12,
          st=dict(sila=250, pohyb=12, obrat=15, hp=600, obrana=(12, 20), utok=(30, 45), reg=5, dmg=15,
-                 res=(20, 20, 40, 20, 20), exp=3000, bonus=300, money=200, stay=0x0e)),   # guards its hall
+                 res=(20, 20, 40, 20, 20), exp=3000, bonus=300, money=400, stay=0x0e)),   # guards its hall
 ]
 ANIMS = [4, 4, 4, 4, 3, 2]                 # front, side, back, (mirror), attack, hit
 SEQ = ['01020', '01020', '01020', '01020', '1122', '011']
