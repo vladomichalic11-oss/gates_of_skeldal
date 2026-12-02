@@ -172,7 +172,17 @@ const Elfir = (() => {
   function huntQuest(hard) {
     const used = new Set(state.active.concat(state.offers).filter((q) => q.monster).map((q) => q.monster));
     const list = bestiary().filter((m) => m.n && m.k >= 3 && !used.has(m.n));
-    if (!list.length) return null;
+    if (!list.length) {
+      // the party knows nothing yet: any monster counts
+      if (state.active.concat(state.offers).some((q) => q.type === 'lov' && !q.monster)) return null;
+      const goal = hard ? 20 : 10;
+      return {
+        type: 'lov', goal,
+        title: 'Zkouška odvahy',
+        desc: `Zabij ${goal} jakýchkoli nepřátel.`,
+        units: hard ? 3 : 1.5,
+      };
+    }
     const m = weighted(list, (x) => Math.sqrt(x.k));
     let goal = Math.max(6, Math.min(14, Math.round(5 + Math.sqrt(m.k) * 0.8)));
     if (hard) goal = Math.min(24, Math.round(goal * 1.7));
@@ -232,13 +242,14 @@ const Elfir = (() => {
 
   function smithQuest() {
     const up = info ? info.up : [0, 0, 0];
+    if (state.active.concat(state.offers).some((q) => q.type === 'kovar')) return null;
     const kind = Math.random() < 0.6 ? 1 : 2;
     const lvl = Math.min(9, Math.max(1, up[kind] + 1));
     if (up[kind] >= 9) return null;
     return {
       type: 'kovar', kind, lvl, goal: 1,
       title: 'Mistrovská práce',
-      desc: `Nech u kováče vylepšit ${kind === 1 ? 'zbraň' : 'zbroj'} na +${lvl} a ukaž ji Elfirovi.`,
+      desc: `Nech kováře vylepšit ${kind === 1 ? 'zbraň' : 'zbroj'} na +${lvl} a ukaž ji Elfirovi.`,
       units: 2 + lvl * 0.4,
     };
   }
@@ -295,8 +306,8 @@ const Elfir = (() => {
     Object.assign(q, pl);
     q.hit = q.targets.map(() => false);
     q.desc = q.type === 'poklad'
-      ? `Podle staré mapy je v místě „${q.mapName}“ ukrytý poklad. Najdi místo označené křížkem.`
-      : `Elfir potřebuje ověřit ${q.goal} ${plural(q.goal, 'místo', 'místa', 'míst')} v místě „${q.mapName}“. Navštiv místa vyznačená na náčrtcích.`;
+      ? `Podle staré mapy je v lokalitě „${q.mapName}“ ukrytý poklad. Najdi místo označené křížkem.`
+      : `Elfir potřebuje ověřit ${q.goal} ${plural(q.goal, 'místo', 'místa', 'míst')} v lokalitě „${q.mapName}“. Navštiv místa vyznačená na náčrtcích.`;
     delete q.lazy;
     return q;
   }
@@ -350,6 +361,8 @@ const Elfir = (() => {
       state.day = today();
       state.offers = [];
     }
+    // at most one smithing offer
+    state.offers = state.offers.filter((q, i, a) => q.type !== 'kovar' || a.findIndex((x) => x.type === 'kovar') === i);
     while (state.offers.length < OFFERS) {
       const q = await makeOffer();
       if (!q) break;
@@ -360,18 +373,18 @@ const Elfir = (() => {
 
   // ------------------------------------------------------------ progress
 
-  function complete(q) {
+  function complete(q, quiet) {
     if (q.done) return;
     q.done = true;
     q.progress = q.goal;
-    toast(`🧝 Výprava splněna: ${q.title}! Vrať se za Elfirem pro odměnu.`, 4500);
+    if (!quiet) toast(`🧝 Výprava splněna: ${q.title}! Vrať se za Elfirem pro odměnu.`, 4500);
   }
 
   function onKill(name, elite) {
     let changed = false;
     for (const q of state.active) {
       if (q.done) continue;
-      if ((q.type === 'lov' && q.monster === name) || (q.type === 'elita' && elite)) {
+      if ((q.type === 'lov' && (!q.monster || q.monster === name)) || (q.type === 'elita' && elite)) {
         q.progress++;
         changed = true;
         if (q.progress >= q.goal) complete(q);
@@ -401,8 +414,8 @@ const Elfir = (() => {
         const q2 = state.active.find((x) => x.id === q.id);
         if (!q2) continue;
         q2.hit[i] = true;
-        toast(`💰 Poklad! Na zemi leží ${t.item ? t.item.name + ', ' : ''}${mats.length ? 'materiály' : 'kořist'} a +${t.gold} zlatých.`, 6000);
-        complete(q2);
+        toast(`💰 Poklad! +${t.gold} zlatých, na zemi leží ${t.item ? t.item.name + (mats.length ? ' a materiály' : '') : mats.length ? 'materiály' : 'kořist'}. Vrať se za Elfirem.`, 6500);
+        complete(q2, true);
         changed = true;
       } else {
         q.hit[i] = true;
@@ -719,5 +732,11 @@ const Elfir = (() => {
     setInterval(() => { poll().catch(() => { busy = false; }); }, 1000);
   }
 
-  return { init, open, close, activeBox };
+  // for testing from the console of the browser
+  function debug(s) {
+    if (s && sync()) { state = s; save(); }
+    return state;
+  }
+
+  return { init, open, close, activeBox, debug };
 })();
