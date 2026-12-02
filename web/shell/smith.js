@@ -176,7 +176,7 @@ const Smith = (() => {
         cost.appendChild(g);
         for (const [k, need, have] of it.cost) {
           if (have < need) can = false;
-          cost.appendChild(matChip(k, `${have}/${need}`, have < need));
+          cost.appendChild(matChip(k, `${state.mats[k] ? state.mats[k][1] : ''} ${have}/${need}`, have < need));
         }
         body.appendChild(cost);
         const go = document.createElement('div');

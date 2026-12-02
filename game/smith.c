@@ -135,9 +135,15 @@ static short scale_special(short v, int lvl) {
 static void upgraded_item(const TITEM *base, int base_id, int lvl, TITEM *out) {
     int i;
     char name[64];
+    int armour;
     *out = *base;
+    // the main value grows at least by 1 per level: attack of weapons,
+    // defence of armour; the rest only by percent
+    armour = base->druh == TYP_ZBROJ;
     for (i = 0; i <= VLS_VPREG; i++) {
-        if (i == VLS_OBRAN_L || i == VLS_OBRAN_H || i == VLS_UTOK_L || i == VLS_UTOK_H)
+        int attack = i == VLS_UTOK_L || i == VLS_UTOK_H;
+        int defence = i == VLS_OBRAN_L || i == VLS_OBRAN_H;
+        if ((attack && !armour) || (defence && armour))
             out->zmeny[i] = scale_pair(base->zmeny[i], lvl);
         else
             out->zmeny[i] = scale_special(base->zmeny[i], lvl);
