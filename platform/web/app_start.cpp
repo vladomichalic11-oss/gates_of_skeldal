@@ -74,9 +74,11 @@ EMSCRIPTEN_KEEPALIVE int web_get_party_level(void) {
 }
 
 // options of the web version (set before and during the game)
-EMSCRIPTEN_KEEPALIVE void web_set_options(int difficulty, int hunger) {
+extern int web_always_lives;
+EMSCRIPTEN_KEEPALIVE void web_set_options(int difficulty, int hunger, int lives) {
     if (difficulty >= 0 && difficulty < 4) web_difficulty = difficulty;
     if (hunger >= 0 && hunger < 3) web_hunger_mode = hunger;
+    if (lives >= 0 && lives < 2) web_always_lives = lives;
 }
 void web_stat_plus_pos(int id, int *x, int *y);
 
