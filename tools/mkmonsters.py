@@ -33,7 +33,7 @@ MONSTERS = [
                  res=(0, 0, 25, 0, 0), exp=550, bonus=60, money=0, stay=0x0f)),
     dict(name='Strážce hlubin', base='STRAZC', sheet='bc6ebb4d-image.png', height=315, tpl=12,
          st=dict(sila=250, pohyb=12, obrat=15, hp=600, obrana=(12, 20), utok=(30, 45), reg=5, dmg=15,
-                 res=(20, 20, 40, 20, 20), exp=3000, bonus=300, money=200, stay=0x0f)),
+                 res=(20, 20, 40, 20, 20), exp=3000, bonus=300, money=200, stay=0x0e)),   # guards its hall
 ]
 ANIMS = [4, 4, 4, 4, 3, 2]                 # front, side, back, (mirror), attack, hit
 SEQ = ['01020', '01020', '01020', '01020', '1122', '011']
