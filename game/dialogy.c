@@ -84,6 +84,7 @@ static int local_pgf=0;
 static char story_on=0;
 
 static char pocet_voleb=0;
+static int armed_choice=-1;   // web: answer marked by the first tap
 static char vyb_volba=0;
 static short vol_n[MAX_VOLEB];
 //static char *vol_s[MAX_VOLEB];
@@ -729,6 +730,7 @@ static void key_check(EVENT_MSG *msg,void **unused)
       case 59:game_setup(0,0,0,0,0);break;
      }
      if (redraw) {
+      armed_choice=vyb_volba;     // web: a tap on the answer chosen by keys confirms it
       schovej_mysku();
       redraw_text();
       ukaz_mysku();
@@ -852,6 +854,7 @@ static void add_case(int num,char *text)
 static void remove_all_cases()
   {
   int cf,i;
+  armed_choice=-1;
   pocet_voleb=0;
   cf=str_count(history);
     for (i = end_text_line; i < cf; i++) {
@@ -895,6 +898,15 @@ static char case_click(int id,int xa,int ya,int xr,int yr)
      }
   if (ms_last_event.event_type & 0x2)
      {
+#ifdef __EMSCRIPTEN__
+     // web (touch): the first tap only marks the answer, a second tap on
+     // the marked answer confirms it (or Enter / Space)
+     if (armed_choice!=id)
+        {
+        armed_choice=id;
+        return 1;
+        }
+#endif
      dialog_cont();
      }
      }
