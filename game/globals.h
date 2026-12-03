@@ -1023,6 +1023,7 @@ int material_total(void);
 int doly_roll_loot(const char *name, int elite, short *out, int max);
 int doly_mob_actions(const char *name, int ap);
 void deco_load(const char *map);
+void web_grant_exp_points(int32_t total);
 void deco_draw(int sector, int dir, int celx, int cely);
 int material_of_item(int item);
 int material_for_monster(const char *name);

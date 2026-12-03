@@ -2921,6 +2921,12 @@ void web_grant_reward(int32_t exp, int32_t gold) {
   reward_gold += gold;
 }
 
+// Elfir: points of experience for the whole party, split evenly among the living heroes
+static volatile int32_t reward_points = 0;
+void web_grant_exp_points(int32_t total) {
+  reward_points += total;
+}
+
 // highest level in the party (0 = no game running)
 int web_party_level(void) {
   int i, lv = 0;
@@ -2930,12 +2936,23 @@ int web_party_level(void) {
 }
 
 static void reward_apply(void) {
-  int32_t exp = reward_exp, gold = reward_gold;
+  int32_t exp = reward_exp, gold = reward_gold, points = reward_points;
   int i, alive = 0;
-  if (!exp && !gold) return;
+  if (!exp && !gold && !points) return;
   if (battle) return;
   for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].lives) alive++;
   if (!alive) return;
+  if (points) {
+      int heroes = 0;
+      reward_points -= points;
+      for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].lives && !isdemon(postavy + i)) heroes++;
+      if (heroes)
+          for (i = 0; i < POCET_POSTAV; i++) if (postavy[i].used && postavy[i].lives && !isdemon(postavy + i)) {
+              postavy[i].exp += points / heroes;
+              check_player_new_level(postavy + i);
+          }
+      SEND_LOG("(GAME) Elfir: %d experience for %d heroes", (int)points, heroes);
+  }
   reward_exp -= exp;
   reward_gold -= gold;
   money += gold;

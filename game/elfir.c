@@ -417,7 +417,7 @@ static const char *cmd_give(const char *map, int sector, const int *v, int nv) {
         if (!level_fname || istrcmp(level_fname, map) != 0 || viewsector != sector) return "away";
     } else if (!elfir_here()) return "away";
     if (gold > 0) money += gold;
-    if (exp > 0) web_grant_reward(exp, 0);
+    if (exp > 0) web_grant_exp_points(exp);   // points for the party, split evenly
     for (i = 0; i < nmat; i++) {
         int k = v[4 + 2 * i], n = v[5 + 2 * i];
         while (n > 0) {

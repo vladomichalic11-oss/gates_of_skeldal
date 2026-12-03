@@ -93,6 +93,13 @@ const Elfir = (() => {
     let s = null;
     try { s = JSON.parse(Module.UTF8ToString(Module._web_elfir_state()) || 'null'); } catch (err) { s = null; }
     state = s && s.v === 1 ? s : fresh();
+    // older versions gave percent of a level: now points of experience for the whole party
+    for (const q of state.active.concat(state.offers)) {
+      if (q.reward && !q.reward.pts) {
+        q.reward.exp = expPoints(q.units != null ? q.units : q.reward.exp / 10);
+        q.reward.pts = 1;
+      }
+    }
     return true;
   }
 
@@ -136,12 +143,22 @@ const Elfir = (() => {
     return out;
   }
 
+  // experience of a quest: points for the whole party by how hard it is,
+  // split evenly among the living heroes (game/enemy.c)
+  function expPoints(units) {
+    if (units <= 2) return 5000;
+    if (units <= 3) return 7500;
+    if (units <= 4) return 10000;
+    if (units <= 5) return 15000;
+    return 20000;
+  }
+
   // gold and experience of a quest: units like the daily challenges
   function money(units) {
     const bonus = 1 + 0.05 * rankOf(state.rep);
     return {
       gold: Math.round(units * 25 * partyLevel() * bonus),
-      exp: Math.round(units * 10),
+      exp: expPoints(units),
     };
   }
 
@@ -343,7 +360,7 @@ const Elfir = (() => {
       q.done = false;
       // the reward is fixed when offered
       const m = money(q.units);
-      q.reward = { gold: m.gold, exp: m.exp, mats: [], item: null };
+      q.reward = { gold: m.gold, exp: m.exp, pts: 1, mats: [], item: null };
       if (q.type === 'zber' || q.type === 'alch') q.reward.gold = Math.round(q.reward.gold * 1.2);
       if (q.type === 'poklad') {
         // the main part lies in the treasure
@@ -476,7 +493,7 @@ const Elfir = (() => {
 
   function rewardText(q) {
     const r = q.reward;
-    const parts = [`${r.gold} zlatých`, `+${r.exp} % úrovně zkušeností`];
+    const parts = [`${r.gold} zlatých`, `${r.exp.toLocaleString('cs-CZ')} zkušeností pro družinu`];
     for (const [k, n] of r.mats || []) parts.push(`${n}× ${MATS[k]}`);
     if (r.item) parts.push(`⭐ ${r.item.name}`);
     if (q.type === 'poklad' && q.treasure) {
@@ -539,7 +556,7 @@ const Elfir = (() => {
       const after = rankOf(state.rep);
       toast(after > before
         ? `🏅 Nová hodnost u Elfira: ${RANKS[after][1]}!`
-        : `🧝 „Dobrá práce.“ +${q.reward.gold} zlatých, +${q.reward.exp} % úrovně`, 5000);
+        : `🧝 „Dobrá práce.“ +${q.reward.gold} zlatých, ${q.reward.exp.toLocaleString('cs-CZ')} zkušeností pro družinu`, 5000);
       info = (await req('info')) || info;
     } finally { busy = false; }
     render();
