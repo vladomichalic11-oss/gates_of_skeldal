@@ -177,11 +177,12 @@ typedef struct {
     char name[32];
     unsigned char *seen;                 // automap bits
     unsigned char *reach;                // sectors the party can walk into (see compute_reach)
+    unsigned char *ctrl;                 // sides opened by a lever, button or door elsewhere
     int start;                           // start sector of the map
 } MAPDATA;
 
 static void map_free(MAPDATA *m) {
-    free(m->sides); free(m->sectors); free(m->coords); free(m->seen); free(m->reach);
+    free(m->sides); free(m->sectors); free(m->coords); free(m->seen); free(m->reach); free(m->ctrl);
     memset(m, 0, sizeof(*m));
 }
 
@@ -259,7 +260,8 @@ static int map_seen(const MAPDATA *m, int s) {
  * can enter are left out. */
 static int side_passable(const MAPDATA *m, int s, int d) {
     const TSTENA *w = &m->sides[s * 4 + d];
-    return !(w->flags & SD_PLAY_IMPS) || w->action != 0 || (w->flags & SD_SECRET);
+    return !(w->flags & SD_PLAY_IMPS) || w->action != 0 || (w->flags & SD_SECRET) || w->prim_anim != 0
+        || (m->ctrl && m->ctrl[s * 4 + d]);
 }
 
 static int enterable(const MAPDATA *m, int s) {
@@ -275,6 +277,12 @@ static int enterable(const MAPDATA *m, int s) {
 static void compute_reach(MAPDATA *m) {
     int *queue, head = 0, tail = 0, s, d, seen_cnt = 0, reach_cnt = 0;
     if (m->reach) return;
+    m->ctrl = (unsigned char *)calloc(m->size * 4 + 4, 1);
+    if (m->ctrl)
+        for (s = 0; s < m->size * 4; s++) {
+            const TSTENA *w = &m->sides[s];
+            if (w->action && w->sector_tag < m->size) m->ctrl[w->sector_tag * 4 + (w->side_tag & 3)] = 1;
+        }
     m->reach = (unsigned char *)calloc(m->size + 1, 1);
     queue = (int *)malloc(sizeof(int) * (m->size + 1));
     if (!m->reach || !queue) { free(queue); return; }
