@@ -48,7 +48,7 @@ static const MATERIAL_DEF materials[] = {
   {"Tworg", "Roh tworga", "Zahnut" "\x98" " roh s chlupy", 40, 15},  // 16 Roh tworga
   {"Ohniv*drak", "Ohniv" "\xA0" " " "\xA8" "upina", "\x92" "hnouc" "\xA1" " " "\xA8" "upina ohniv" "\x82" "ho draka", 100, 80},  // 17 Ohnivá šupina
   // Zapomenuté doly (second icon library)
-  {"Proklet" "\x98" " horn" "\xA1" "k", "Proklet" "\x98" " kahan", "Lampa s proklet" "\x98" "m plamenem", 30, 10},  // 18 Prokletý kahan
+  {"Proklet" "\x98" " horn" "\xA1" "k", "Proklet" "\x98" " kahan", "Lampa s proklet" "\x98" "m plamenem", 60, 10},  // 18 Prokletý kahan (60 + 15 = 75 %)
   {"D" "\x96" "ln" "\xA1" " zlobr", "Zlob" "\xA9" "\xA1" " kel", "Vylomen" "\x98" " kel d" "\x96" "ln" "\xA1" "ho zlobra", 50, 15},  // 19 Zlobří kel
   {"Krystalov" "\x98" " pavouk", "Krystal z h" "\xA9" "betu", "Fialov" "\x98" " krystal s chitinem", 40, 14},  // 20 Krystal z hřbetu
   {"Str" "\xA0" "\x91" "ce hlubin", "Srdce hlubin", "K" "\xA0" "men se " "\x91" "hnouc" "\xA1" "mi " "\x91" "ilami", 100, 150},  // 21 Srdce hlubin

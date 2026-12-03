@@ -21,6 +21,7 @@
 
 static void respawn_snapshot(void);
 static void bestiary_record(int i, TMOB *p);
+static const char *mob_base_name(int i, TMOB *p);
 static void bestiary_build_json(void);
 static int bestiary_damage_bonus(int i, TMOB *p);
 static int bestiary_damage_reduction(int i, TMOB *p);
@@ -1404,12 +1405,13 @@ void mob_check_death(int num,TMOB *p)
   free_path(num);
   {   // web: materials for the blacksmith
       short mat[3] = {0, 0, 0};
-      mat[0] = material_roll_drop(p->name, num >= 0 && num < MAX_MOBS && mob_elite[num], &mat[1]);
+      // by the monster's own name: elites are called "Elitní ..."
+      mat[0] = material_roll_drop(mob_base_name(num, p), num >= 0 && num < MAX_MOBS && mob_elite[num], &mat[1]);
       if (mat[0]) push_item(sect, select_drop_inventory_place(p), mat);
   }
   {   // web: items from the monsters of Zapomenuté doly
       short loot[8];
-      if (doly_roll_loot(p->name, num >= 0 && num < MAX_MOBS && mob_elite[num], loot, 8))
+      if (doly_roll_loot(mob_base_name(num, p), num >= 0 && num < MAX_MOBS && mob_elite[num], loot, 8))
           push_item(sect, select_drop_inventory_place(p), loot);
   }
   drop_inventory(p);
