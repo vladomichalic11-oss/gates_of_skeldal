@@ -176,10 +176,12 @@ typedef struct {
     int size;
     char name[32];
     unsigned char *seen;                 // automap bits
+    unsigned char *reach;                // sectors the party can walk into (see compute_reach)
+    int start;                           // start sector of the map
 } MAPDATA;
 
 static void map_free(MAPDATA *m) {
-    free(m->sides); free(m->sectors); free(m->coords); free(m->seen);
+    free(m->sides); free(m->sectors); free(m->coords); free(m->seen); free(m->reach);
     memset(m, 0, sizeof(*m));
 }
 
@@ -215,6 +217,7 @@ static int map_load(const char *file, MAPDATA *m) {
                 memcpy(&g, temp, size < (int32_t)sizeof(g) ? size : (int32_t)sizeof(g));
                 g.mapname[sizeof(g.mapname) - 1] = 0;
                 strcopy_n(m->name, g.mapname, sizeof(m->name));
+                m->start = g.start_sector;
                 free(temp);
                 break;
             }
@@ -249,10 +252,63 @@ static int map_seen(const MAPDATA *m, int s) {
 }
 
 // a place the party can stand on: plain floor, mapped, not a dead end
-static int good_place(const MAPDATA *m, int s) {
+/* sectors the party can get into: walking from the start of the map and
+ * from its leaving places through sides that let it pass - doors, levers
+ * and secret walls count as passable, stairs and teleports lead to their
+ * target. Seen sectors inside rocks, buildings or behind bars that nobody
+ * can enter are left out. */
+static int side_passable(const MAPDATA *m, int s, int d) {
+    const TSTENA *w = &m->sides[s * 4 + d];
+    return !(w->flags & SD_PLAY_IMPS) || w->action != 0 || (w->flags & SD_SECRET);
+}
+
+static int enterable(const MAPDATA *m, int s) {
+    int d;
+    for (d = 0; d < 4; d++) {
+        int n = m->sectors[s].step_next[d];
+        if (n > 0 && n < m->size && m->sectors[n].step_next[(d + 2) & 3] == s && side_passable(m, n, (d + 2) & 3))
+            return 1;
+    }
+    return 0;
+}
+
+static void compute_reach(MAPDATA *m) {
+    int *queue, head = 0, tail = 0, s, d, seen_cnt = 0, reach_cnt = 0;
+    if (m->reach) return;
+    m->reach = (unsigned char *)calloc(m->size + 1, 1);
+    queue = (int *)malloc(sizeof(int) * (m->size + 1));
+    if (!m->reach || !queue) { free(queue); return; }
+    for (s = 1; s < m->size; s++)
+        if (s == m->start || m->sectors[s].sector_type == S_LEAVE) { m->reach[s] = 1; queue[tail++] = s; }
+    while (head < tail) {
+        int a = queue[head++], t = m->sectors[a].sector_type, nb[5], k, cnt = 0;
+        for (d = 0; d < 4; d++) {
+            int n = m->sectors[a].step_next[d];
+            if (n > 0 && n < m->size && side_passable(m, a, d)) nb[cnt++] = n;
+        }
+        if (t == S_SCHODY || t == S_TELEPORT || t == S_DIRA || (t >= S_USERTELEPORT && t <= S_USERTELEPORT_END))
+            nb[cnt++] = m->sectors[a].sector_tag;
+        for (k = 0; k < cnt; k++)
+            if (nb[k] > 0 && nb[k] < m->size && !m->reach[nb[k]]) { m->reach[nb[k]] = 1; queue[tail++] = nb[k]; }
+    }
+    free(queue);
+    // a map entered only from another map (stairs of another file): the walk does not
+    // know where the party comes in - then only "can be entered from a neighbour"
+    for (s = 1; s < m->size; s++) if (map_seen(m, s) && m->sectors[s].sector_type == S_NORMAL) {
+        seen_cnt++;
+        if (m->reach[s]) reach_cnt++;
+    }
+    if (seen_cnt && reach_cnt * 4 < seen_cnt)
+        for (s = 1; s < m->size; s++) m->reach[s] = 1;
+}
+
+static int good_place(MAPDATA *m, int s) {
     int d, open = 0;
     if (!map_seen(m, s)) return 0;
     if (m->sectors[s].sector_type != S_NORMAL) return 0;
+    compute_reach(m);
+    if (m->reach && !m->reach[s]) return 0;
+    if (!enterable(m, s)) return 0;
     for (d = 0; d < 4; d++) {
         int nx = m->sectors[s].step_next[d];
         if (nx > 0 && nx < m->size && !(m->sides[s * 4 + d].flags & SD_PLAY_IMPS)) open++;

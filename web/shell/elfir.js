@@ -298,7 +298,7 @@ const Elfir = (() => {
       }
     }
     if (chosen.length < count) return null;
-    return { map: file.toUpperCase(), mapName: name || file, targets: chosen.map((c) => c[0]) };
+    return { map: file.toUpperCase(), mapName: name || file, targets: chosen.map((c) => c[0]), placesChecked: PLACES_VERSION };
   }
 
   function exploreQuest(hard) {
@@ -426,6 +426,38 @@ const Elfir = (() => {
     return changed;
   }
 
+  // places chosen by older versions could be sectors nobody can enter (inside
+  // rocks or buildings): such places not visited yet get a reachable one instead
+  const PLACES_VERSION = 2;
+  async function repairPlaces() {
+    let changed = false;
+    for (const q of state.active.concat(state.offers)) {
+      if (!q.targets || q.placesChecked === PLACES_VERSION) continue;
+      const r = await req(`places ${q.map}`);
+      if (!sync()) return false;
+      if (!r || !r.p) continue;
+      const ok = new Map(r.p.map((p) => [p[0], p]));
+      let fixed = false;
+      q.targets.forEach((t, i) => {
+        if (ok.has(t) || (q.hit && q.hit[i])) return;
+        const others = q.targets.filter((o, j) => j !== i).map((o) => ok.get(o)).filter(Boolean);
+        for (let minDist = 8; minDist >= 0; minDist -= 2) {
+          const c = r.p.filter((p) => !q.targets.includes(p[0]) &&
+            !others.some((o) => o[3] === p[3] && Math.max(Math.abs(o[1] - p[1]), Math.abs(o[2] - p[2])) < minDist));
+          if (c.length) { q.targets[i] = pick(c)[0]; fixed = true; break; }
+        }
+      });
+      if (fixed && q.sketch) {
+        const sk = await req(`sketch ${q.map} 5 ${q.targets.join(' ')}`);
+        if (!sync()) return false;
+        if (sk && sk.s) q.sketch = sk.s;
+      }
+      q.placesChecked = PLACES_VERSION;
+      changed = changed || fixed;
+    }
+    return changed;
+  }
+
   let lastSpot = '';
   async function onPlace(w) {
     const spot = w.map + ':' + w.sector;
@@ -472,6 +504,10 @@ const Elfir = (() => {
     if (data && data.seq !== killSeq) {
       killSeq = data.seq;
       for (const [name, elite] of data.k) changed = onKill(name, elite) || changed;
+    }
+    if (state.active.concat(state.offers).some((q) => q.targets && q.placesChecked !== PLACES_VERSION)) {
+      busy = true;
+      try { changed = (await repairPlaces()) || changed; } finally { busy = false; }
     }
     if (state.active.some((q) => q.targets && !q.done)) {
       busy = true;
