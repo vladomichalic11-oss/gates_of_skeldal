@@ -31,7 +31,7 @@ typedef struct {
 static const MATERIAL_DEF materials[] = {
   {"Sk", "Sk" "\xA9" "et" "\xA1" " ruda", "Hrub" "\x98" " kus rezav" "\x82" " rudy", 25, 5},  // 0 Skřetí ruda
   {"Stryga", "Stryg" "\xA1" " odvar", "Zelen" "\x98" " p" "\xA0" "chnouc" "\xA1" " odvar", 40, 10},  // 1 Strygí odvar
-  {"Dryada", "T" "\x88" "tiva dry" "\xA0" "dy", "Tenk" "\xA0" " st" "\xA9" "\xA1" "b" "\xA9" "it" "\xA0" " t" "\x88" "tiva", 25, 8},  // 2 Tětiva dryády
+  {"Dryada", "T" "\x88" "tiva dry" "\xA0" "dy", "Tenk" "\xA0" " st" "\xA9" "\xA1" "b" "\xA9" "it" "\xA0" " t" "\x88" "tiva", 40, 8},  // 2 Tětiva dryády (40 + 15 = 55 %)
   {"Apagh", "Tes" "\xA0" "k apagha", "Ostr" "\x98" " zahnut" "\x98" " tes" "\xA0" "k", 30, 8},  // 3 Tesák apagha
   {"Bruxa", "Up" "\xA1" "\xA9" "\xA1" " bl" "\xA0" "na", "Svra" "\xA8" "t" "\x88" "l" "\xA0" " tmav" "\x88" " rud" "\xA0" " bl" "\xA0" "na", 50, 15},  // 4 Upíří blána
   {"Duch", "Esence ducha", "Ml" "\x82" "\x87" "n" "\xA0" " mlha v lahvi" "\x87" "ce", 40, 12},  // 5 Esence ducha
