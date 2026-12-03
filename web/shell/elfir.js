@@ -158,7 +158,7 @@ const Elfir = (() => {
     const bonus = 1 + 0.05 * rankOf(state.rep);
     return {
       gold: Math.round(units * 25 * partyLevel() * bonus),
-      exp: expPoints(units),
+      exp: Math.round(expPoints(units) * bonus / 50) * 50,   // the rank adds 5 % each, like to the gold
     };
   }
 
