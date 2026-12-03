@@ -2821,6 +2821,7 @@ static int bestiary_load(BESTIARY_ENTRY *b) {
           char name[sizeof(b[r].name) + 1], kind[sizeof(b[r].name)];
           memcpy(name, b[r].name, sizeof(b[r].name)); name[sizeof(b[r].name)] = 0;
           monster_kind(name, kind, sizeof(kind));
+          if (strcmp(kind, "\x80" "lov" "\x88" "k") == 0 || strcmp(kind, "Gnom") == 0) continue;   // villagers, not monsters
           for (k = 0; k < w; k++) if (strncmp(b[k].name, kind, sizeof(b[k].name)) == 0) break;
           if (k < w) { b[k].kills += b[r].kills; b[k].elites += b[r].elites; continue; }
           b[w] = b[r];
@@ -2956,7 +2957,7 @@ static void bestiary_record(int i, TMOB *p) {
   BESTIARY_ENTRY b[BESTIARY_MAX];
   int n = bestiary_load(b), k;
   const char *name = mob_base_name(i, p);
-  if (p->dialog >= 0 || !name[0]) return;
+  if (p->dialog >= 0 || !name[0] || (p->vlajky & MOB_PASSABLE)) return;   // not villagers (Člověk, Gnom)
   for (k = 0; k < n; k++) if (strncmp(b[k].name, name, sizeof(b[k].name)) == 0) break;
   if (k == n) {
       if (n == BESTIARY_MAX) return;

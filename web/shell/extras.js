@@ -386,7 +386,7 @@ const Quests = (() => {
 
   function typeQuest(r) {
     // monsters the party already knows; the more often killed, the likelier
-    const known = bestiary().filter((m) => m.n);
+    const known = bestiary().filter((m) => m.n && m.n !== 'Člověk' && m.n !== 'Gnom');   // people of the towns cannot be killed
     if (!known.length) {
       return { kind: 'any', title: 'Rozcvička', desc: 'Zabi 8 ľubovoľných príšer.', goal: 8, exp: 10, gold: 1 };
     }
@@ -410,7 +410,14 @@ const Quests = (() => {
 
   function ensureDay() {
     const d = today();
-    if (state.date === d && Array.isArray(state.quests)) return false;
+    if (state.date === d && Array.isArray(state.quests)) {
+      // a challenge for people of the towns (from older versions) is replaced
+      const i = state.quests.findIndex((q) => q.kind === 'type' && (q.name === 'Člověk' || q.name === 'Gnom'));
+      if (i < 0) return false;
+      state.quests[i] = Object.assign(typeQuest(rng('skeldal' + d + ':fix')), { progress: 0, done: false });
+      save();
+      return true;
+    }
     state.date = d;
     state.rerolled = false;
     generate();

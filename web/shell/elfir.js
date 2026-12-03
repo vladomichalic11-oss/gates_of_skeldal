@@ -169,9 +169,12 @@ const Elfir = (() => {
 
   // ------------------------------------------------------------ quest kinds
 
+  // people of the towns walk through the party and cannot be killed: no hunts for them
+  const NOT_MONSTERS = new Set(['Člověk', 'Gnom']);
+
   function huntQuest(hard) {
     const used = new Set(state.active.concat(state.offers).filter((q) => q.monster).map((q) => q.monster));
-    const list = bestiary().filter((m) => m.n && m.k >= 3 && !used.has(m.n));
+    const list = bestiary().filter((m) => m.n && m.k >= 3 && !used.has(m.n) && !NOT_MONSTERS.has(m.n));
     if (!list.length) {
       // the party knows nothing yet: any monster counts
       if (state.active.concat(state.offers).some((q) => q.type === 'lov' && !q.monster)) return null;
@@ -361,6 +364,9 @@ const Elfir = (() => {
       state.day = today();
       state.offers = [];
     }
+    // hunts for people of the towns (offered by older versions) are gone
+    state.offers = state.offers.filter((q) => !(q.monster && NOT_MONSTERS.has(q.monster)));
+    state.active = state.active.filter((q) => !(q.monster && NOT_MONSTERS.has(q.monster)));
     // at most one smithing offer
     state.offers = state.offers.filter((q, i, a) => q.type !== 'kovar' || a.findIndex((x) => x.type === 'kovar') === i);
     while (state.offers.length < OFFERS) {
