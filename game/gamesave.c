@@ -731,6 +731,11 @@ int load_basic_info()
           h->demon_save->provadena_akce=h->zvolene_akce=NULL;
           }
         }
+  {   // web: the stats of heroes wearing upgraded items whose values have changed
+      extern int smith_items_changed;
+      if (smith_items_changed)
+          for(i=0;i<POCET_POSTAV;i++) if (postavy[i].used) prepocitat_postavu(postavy+i);
+  }
   res|=load_dialog_info(f);
   res|=load_destroyed_items(f);
   temp_storage_close_rd(f);

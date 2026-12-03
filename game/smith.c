@@ -119,12 +119,17 @@ static int item_class(const TITEM *base) {
     return 4;
 }
 
+// the main value (attack of weapons, defence of armour, magic power): every
+// level adds to the value it has now 15 %, the next 17 %, 19 %... (at least 1)
 static short scale_pair(short v, int lvl) {
-    int add;
+    int cur = v, n;
     if (v <= 0) return v;
-    add = (int)lroundf(v * 0.10f * lvl);
-    if (add < lvl) add = lvl;
-    return (short)(v + add);
+    for (n = 1; n <= lvl; n++) {
+        int pct = 15 + 2 * (n - 1);
+        int next = (cur * (100 + pct) + 50) / 100;
+        cur = next > cur ? next : cur + 1;
+    }
+    return (short)(cur > 30000 ? 30000 : cur);
 }
 
 static short scale_special(short v, int lvl) {
@@ -605,14 +610,23 @@ int smith_pick_item(int32_t lo, int32_t hi, unsigned seed) {
 
 // highest upgrade of an item the party carries (kind: 0 any, 1 weapon, 2 armour)
 // upgraded items of an older save: their description follows their stats
+int smith_items_changed = 0;
+
+// upgraded items of a loaded game get the values of the current rules
 void smith_fix_descriptions(void) {
     int i;
+    smith_items_changed = 0;
     for (i = it_count_orgn; i < item_count; i++) {
-        TITEM *t = glob_items + i;
-        int b = t->rezerva[7];
+        TITEM *t = glob_items + i, now;
+        int b = t->rezerva[7], lvl = t->rezerva[8];
         if (t->rezerva[10] != UPGRADE_MAGIC || (t->flags & ITF_FREE)) continue;
-        if (b <= 0 || b > it_count_orgn) continue;
-        upgrade_text(glob_items + b - 1, t, t->popis, (int)sizeof(t->popis));
+        if (b <= 0 || b > it_count_orgn || lvl <= 0) continue;
+        upgraded_item(glob_items + b - 1, b, lvl, &now);
+        if (memcmp(t->zmeny, now.zmeny, sizeof(now.zmeny)) != 0) smith_items_changed++;
+        memcpy(t->zmeny, now.zmeny, sizeof(now.zmeny));
+        t->cena = now.cena;
+        t->cena_high = now.cena_high;
+        memcpy(t->popis, now.popis, sizeof(now.popis));
     }
 }
 
