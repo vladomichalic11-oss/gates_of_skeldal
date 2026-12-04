@@ -6,6 +6,8 @@ import sys, os
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from texlib import floor_picture
 
 U = '/mnt/user-data/uploads/'
 SHEET = U + 'e8fa6a5e-image.png'
@@ -88,9 +90,8 @@ for k, name in enumerate(NAMES):
     lib += struct.pack('<3H', 45, 55, 8)
     lib += struct.pack('<256H', *[((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3) for r, g, b in pal])
     lib += bytes(idx.astype('uint8').flatten())
-    fidx, fpal = indexed(fit(src, 40, 30), 40, 30)
+    fidx, fpal = floor_picture(src)
     fl = Image.fromarray(fidx.astype('uint8'), 'P'); fl.putpalette([c for p in fpal for c in p])
-    ys, xs = np.where(fidx > 0); fl = fl.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
     write_pcx(os.path.join(OUT, 'MAT%02d.PCX' % (FIRST + k)), fl, fpal)
     ic = Image.new('RGB', (45, 55)); ic.putdata([pal[i] for i in idx.flatten()])
     x = k * 110 + 10

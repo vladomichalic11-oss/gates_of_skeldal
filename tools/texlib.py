@@ -72,3 +72,35 @@ def cut(path):
     ys, xs = np.where(alpha > 0)
     return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
+
+def floor_picture(rgba, W=58, H=44, bold=0):
+    """picture of a small thing lying on the floor (PCX 8-bit, 0 = transparent):
+    bigger than the original small items, with a dark outline and a light
+    halo so that it can be seen on grass and rocks"""
+    s = min((W - 8) / rgba.width, (H - 8) / rgba.height)
+    img = rgba.resize((max(1, round(rgba.width * s)), max(1, round(rgba.height * s))), Image.LANCZOS)
+    canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    canvas.paste(img, ((W - img.width) // 2, (H - img.height) // 2), img)
+    a = np.asarray(canvas).astype(float)
+    alpha = a[..., 3] / 255
+    m = alpha > 0.3
+    rgb = (a[..., :3] * alpha[..., None] + 40 * (1 - alpha[..., None])).astype(float)
+    for _ in range(bold):                    # thin things (strings, hair) get thicker
+        grown = ndimage.binary_dilation(m) & ~m
+        for c in range(3):
+            v = np.where(m, rgb[..., c], 0)
+            rgb[..., c] = np.where(grown, ndimage.maximum_filter(v, 3) * 0.85, rgb[..., c])
+        m = m | grown
+    d1 = ndimage.binary_dilation(m, iterations=1)
+    d2 = ndimage.binary_dilation(m, iterations=2)
+    d3 = ndimage.binary_dilation(m, iterations=3)
+    rgb[d3 & ~d2] = (176, 160, 104)          # halo, outer
+    rgb[d2 & ~d1] = (252, 240, 186)          # halo, bright
+    rgb[d1 & ~m] = (22, 18, 12)              # outline
+    q = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).quantize(colors=255, method=Image.MEDIANCUT)
+    idx = np.asarray(q).astype(int) + 1
+    idx[~d3] = 0
+    pal = (q.getpalette() + [0] * 768)[:255 * 3]
+    pal = [(0, 0, 0)] + [tuple(pal[i * 3:i * 3 + 3]) for i in range(255)]
+    ys, xs = np.where(idx > 0)
+    return idx[ys.min():ys.max() + 1, xs.min():xs.max() + 1], pal
