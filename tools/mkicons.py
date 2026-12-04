@@ -70,7 +70,7 @@ for k,(name,path) in enumerate(ITEMS):
     lib+=bytes(idx.astype('uint8').flatten())
     # floor picture, about the size of the original small items
     if name=='Dryada':   # a thin string lying diagonally: flat and bolder on the floor
-        fidx,fpal=floor_picture(source(path,False).rotate(-22,expand=True,resample=Image.BICUBIC),W=66,H=46,bold=1)
+        fidx,fpal=floor_picture(source(path,False).rotate(-22,expand=True,resample=Image.BICUBIC),W=100,H=70,bold=2)
     else:
         fidx,fpal=floor_picture(src)
     fl=Image.fromarray(fidx.astype('uint8'),'P'); fl.putpalette([c for p in fpal for c in p])
@@ -86,9 +86,9 @@ open(os.path.join(OUT,'MATERIAL.LIB'),'wb').write(lib)
 sheet.save(os.path.join(OUT,'_nahled.png'))
 print(len(lib))
 # the floor pictures on a forest floor and on rock (to see how they stand out)
-fp=Image.new('RGB',(18*66+10,2*60),(0,0,0)); fp.paste((70,82,48),(0,0,fp.width,60)); fp.paste((58,54,50),(0,60,fp.width,120))
+fp=Image.new('RGB',(18*106+10,2*80),(0,0,0)); fp.paste((70,82,48),(0,0,fp.width,80)); fp.paste((58,54,50),(0,80,fp.width,160))
 for k,(fidx,fpal) in enumerate(floors):
     im=Image.new('RGB',(fidx.shape[1],fidx.shape[0])); im.putdata([fpal[i] for i in fidx.flatten()])
     m=Image.fromarray(((fidx>0)*255).astype('uint8'))
-    for row in (0,1): fp.paste(im,(10+k*66,row*60+8),m)
+    for row in (0,1): fp.paste(im,(10+k*106,row*80+6),m)
 fp.save(os.path.join(OUT,'_zem.png'))

@@ -73,11 +73,11 @@ def cut(path):
     return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
-def floor_picture(rgba, W=58, H=44, bold=0):
+def floor_picture(rgba, W=88, H=66, bold=0):
     """picture of a small thing lying on the floor (PCX 8-bit, 0 = transparent):
     bigger than the original small items, with a dark outline and a light
     halo so that it can be seen on grass and rocks"""
-    s = min((W - 8) / rgba.width, (H - 8) / rgba.height)
+    s = min((W - 10) / rgba.width, (H - 10) / rgba.height)
     img = rgba.resize((max(1, round(rgba.width * s)), max(1, round(rgba.height * s))), Image.LANCZOS)
     canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     canvas.paste(img, ((W - img.width) // 2, (H - img.height) // 2), img)
@@ -92,8 +92,8 @@ def floor_picture(rgba, W=58, H=44, bold=0):
             rgb[..., c] = np.where(grown, ndimage.maximum_filter(v, 3) * 0.85, rgb[..., c])
         m = m | grown
     d1 = ndimage.binary_dilation(m, iterations=1)
-    d2 = ndimage.binary_dilation(m, iterations=2)
-    d3 = ndimage.binary_dilation(m, iterations=3)
+    d2 = ndimage.binary_dilation(m, iterations=3)
+    d3 = ndimage.binary_dilation(m, iterations=4)
     rgb[d3 & ~d2] = (176, 160, 104)          # halo, outer
     rgb[d2 & ~d1] = (252, 240, 186)          # halo, bright
     rgb[d1 & ~m] = (22, 18, 12)              # outline
