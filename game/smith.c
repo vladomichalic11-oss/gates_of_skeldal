@@ -429,6 +429,8 @@ static void smith_item_json(int h, int w, int s) {
 int materials_icon_base(void);
 const char *material_name(int k);
 
+static int material_worth(int k);
+
 static void smith_build_json(const char *result) {
     int i, j, k;
     json_len = 0;
@@ -445,7 +447,7 @@ static void smith_build_json(const char *result) {
         int ib = materials_icon_base();
         jadd("%s[%d,", k ? "," : "", party_material(k));
         jstr(material_name(k));
-        jadd(",%d]", ib >= 0 ? icon_index(ib + k) : -1);
+        jadd(",%d,%d]", ib >= 0 ? icon_index(ib + k) : -1, material_worth(k));
     }
     jadd("],\"items\":[");
     for (i = 0; i < POCET_POSTAV; i++) if (in_party(i)) {
@@ -489,6 +491,60 @@ static const char *smith_do_upgrade(int h, int w, int s) {
 }
 
 /* ------------------------------------------------------------------------
+ * exchange of materials: the smith trades them by worth - groups of four
+ * from the most common (worth 1) to the rarest (worth 5). Materials of the
+ * great bosses (golem, dragons, the guardian of the mine) are not traded.
+ * ------------------------------------------------------------------------ */
+
+static const signed char mat_worth[] = {
+    1, 1, 2, 3, 3, 1, 3, 3, 4, 4, 5, 4, 4, 0, 0, 5, 1, 0,     // 0..17
+    2, 2, 2, 0,                                               // 18..21 Zapomenuté doly
+};
+
+static int material_worth(int k) {
+    return k >= 0 && k < (int)sizeof(mat_worth) && k < material_total() ? mat_worth[k] : 0;
+}
+
+static int gcd(int a, int b) { while (b) { int t = a % b; a = b; b = t; } return a; }
+
+void material_set_count(int item, int count);
+static int give_place = 0;
+
+static void smith_give_material(int k, int n) {
+    while (n > 0) {
+        short it = material_create(k), list[2];
+        int c = n > 50 ? 50 : n, i, j, done = 0;
+        if (!it) return;
+        if (c > 1) material_set_count(it, c);
+        n -= c;
+        for (i = 0; i < POCET_POSTAV && !done; i++) if (in_party(i) && postavy[i].lives)
+            done = material_merge_into_inv(postavy[i].inv, postavy[i].inv_size, it);
+        for (i = 0; i < POCET_POSTAV && !done; i++) if (in_party(i) && postavy[i].lives)
+            for (j = 0; j < postavy[i].inv_size && !done; j++)
+                if (!postavy[i].inv[j]) { postavy[i].inv[j] = it; done = 1; }
+        if (!done) {                       // full backpacks: on the floor at the party's feet
+            list[0] = it; list[1] = 0;
+            push_item(viewsector, (give_place++) & 3, list);
+        }
+    }
+}
+
+// gives pay*times of material "give" for get*times of material "want"
+static const char *smith_do_exchange(int give, int want, int times) {
+    int wg = material_worth(give), ww = material_worth(want), g, pay, get;
+    if (!smith_here()) return "away";
+    if (!wg || !ww || give == want || times < 1 || times > 999) return "xbad";
+    g = gcd(wg, ww);
+    pay = ww / g * times;
+    get = wg / g * times;
+    if (party_material(give) < pay) return "xmats";
+    party_take_material(give, pay);
+    smith_give_material(want, get);
+    SEND_LOG("(SMITH) Exchange: %d of %d for %d of %d", pay, give, get, want);
+    return "xok";
+}
+
+/* ------------------------------------------------------------------------
  * requests from the page (main thread) -> game thread
  * ------------------------------------------------------------------------ */
 
@@ -505,6 +561,7 @@ void smith_poll(void) {
     const char *res = "";
     if (!req_pending) return;
     if (req_cmd == 1) res = smith_do_upgrade(req_h, req_w, req_s);
+    else if (req_cmd == 2) res = smith_do_exchange(req_h, req_w, req_s);
     smith_build_json(res);
     req_pending = 0;
     answer_seq = answer_seq + 1;

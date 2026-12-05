@@ -177,6 +177,16 @@
   #smith .picker-head span { color: var(--gold); font-weight: 700; margin-left: auto; margin-right: 12px; }
   #smith-pic { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; max-height: 26dvh; object-fit: cover; }
   #smith-mats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  #smith-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; position: sticky; top: -1px; z-index: 2;
+                background: #15110b; padding: 6px 0; }
+  .stab { padding: 7px 12px; border-radius: 999px; border: 1px solid #4a3f2c; color: #d8cbb0; font-size: 15px; cursor: pointer; }
+  .stab.on { background: var(--gold, #b38e45); color: #1a140c; border-color: transparent; font-weight: 700; }
+  .xmats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .xmats .smat { cursor: pointer; }
+  .xmats .smat.sel { outline: 2px solid var(--gold, #b38e45); }
+  .xrate { margin: 12px 0 8px; font-size: 17px; font-weight: 700; color: var(--gold, #b38e45); }
+  .xbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .xbtns .sgo { flex: 1 1 40%; }
   .smat { display: flex; align-items: center; gap: 3px; font-size: 12px; background: #211a10; border-radius: 8px; padding: 2px 6px 2px 2px; }
   .smat canvas { width: 22px; height: 27px; }
   .smat.zero { opacity: .35; }
@@ -247,6 +257,7 @@
   <div class="sheet-body" id="smith-body">
     <img id="smith-pic" src="kovac.jpg" alt="">
     <div id="smith-mats"></div>
+    <div id="smith-tabs"></div>
     <div id="smith-list"></div>
   </div>
 </div>

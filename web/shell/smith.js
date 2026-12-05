@@ -15,6 +15,8 @@ const Smith = (() => {
   const WORN = ['', 'trup', 'telo', 'hlava', 'nohy', 'plášť', 'krk', 'ľavá ruka', 'pravá ruka'];
 
   let state = null;
+  let tab = null;                 // index of the hero shown, or 'x' for the exchange
+  let xGive = -1, xWant = -1;     // exchange: materials chosen
   let iconsPtr = 0;
   let waitSeq = -1, waitTimer = null, busy = false;
 
@@ -84,6 +86,9 @@ const Smith = (() => {
     else if (r === 'away') toast('Musíš stáť pred dverami kováča.');
     else if (r === 'max') toast('Tento predmet už je na maxime (+9).');
     else if (r === 'full') toast('Kováč teraz nemôže pracovať – skús to znova.');
+    else if (r === 'xok') toast('⚖️ Výmena hotová.', 2000);
+    else if (r === 'xmats') toast('Nemáš dosť materiálu na túto výmenu.');
+    else if (r === 'xbad') toast('Tieto materiály kováč nevymieňa.');
     render();
   }
 
@@ -137,16 +142,41 @@ const Smith = (() => {
       list.innerHTML = '<div class="best-empty">Kováč pracuje iba vtedy, keď stojíš pred jeho dverami v Caredbare.</div>';
       return;
     }
-    const names = Object.fromEntries(state.heroes.map(([i, n]) => [i, n]));
-    let lastHero = -1;
-    for (const it of state.items) {
-      if (it.h !== lastHero) {
-        lastHero = it.h;
-        const hh = document.createElement('div');
-        hh.className = 'shero';
-        hh.textContent = names[it.h] || '';
-        list.appendChild(hh);
-      }
+    // tabs: one for every hero, and the exchange
+    const tabs = document.getElementById('smith-tabs');
+    tabs.innerHTML = '';
+    const ids = state.heroes.map(([i]) => i);
+    if (tab !== 'x' && !ids.includes(tab)) {
+      const withItems = ids.find((i) => state.items.some((it) => it.h === i));
+      tab = withItems !== undefined ? withItems : ids[0];
+    }
+    const addTab = (key, label) => {
+      const b = document.createElement('div');
+      b.className = 'stab' + (tab === key ? ' on' : '');
+      b.textContent = label;
+      b.addEventListener('click', () => { tab = key; render(); });
+      tabs.appendChild(b);
+    };
+    for (const [i, n] of state.heroes) addTab(i, n);
+    addTab('x', '⚖️ Výmena');
+    if (tab === 'x') { renderExchange(list); return; }
+
+    const mine = state.items.filter((it) => it.h === tab);
+    const worn = mine.filter((it) => it.w !== 0), pack = mine.filter((it) => it.w === 0);
+    for (const [title, group] of [['Na sebe', worn], ['V batohu', pack]]) {
+      if (!group.length) continue;
+      const hh = document.createElement('div');
+      hh.className = 'shero';
+      hh.textContent = title;
+      list.appendChild(hh);
+      for (const it of group) list.appendChild(itemRow(it));
+    }
+    if (!mine.length) {
+      list.innerHTML += '<div class="best-empty">Tento hrdina nemá nič, čo by sa dalo vylepšiť.</div>';
+    }
+  }
+
+  function itemRow(it) {
       const row = document.createElement('div');
       row.className = 'sitem';
       row.appendChild(iconCanvas(it.icon));
@@ -158,7 +188,7 @@ const Smith = (() => {
       if (it.w === 1 || it.w === 2) {
         const wr = document.createElement('span');
         wr.className = 'swear';
-        wr.textContent = it.w === 2 ? 'prsteň' : 'na sebe' + (WORN[it.s] ? ` (${WORN[it.s]})` : '');
+        wr.textContent = it.w === 2 ? 'prsteň' : (WORN[it.s] || '');
         nm.appendChild(wr);
       }
       body.appendChild(nm);
@@ -196,11 +226,67 @@ const Smith = (() => {
         body.appendChild(mx);
       }
       row.appendChild(body);
-      list.appendChild(row);
+      return row;
+  }
+
+  // exchange of materials by their worth (the engine checks it again)
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const dots = (w) => '●'.repeat(w);
+
+  function renderExchange(list) {
+    const worth = (k) => (state.mats[k] && state.mats[k][3]) || 0;
+    const tradable = state.mats.map((m, k) => k).filter((k) => worth(k) > 0);
+    if (xGive >= 0 && !(state.mats[xGive][0] > 0)) xGive = -1;
+    const note = document.createElement('div');
+    note.className = 'opt-note';
+    note.textContent = 'Kováč mení materiály podľa hodnoty: ● najbežnejšie … ●●●●● najvzácnejšie. ' +
+      'Materiály veľkých bossov (golem, draci, Strážce hlubin) nevymieňa.';
+    list.appendChild(note);
+
+    const section = (title, keys, sel, pick, showHave) => {
+      const hh = document.createElement('div');
+      hh.className = 'shero';
+      hh.textContent = title;
+      list.appendChild(hh);
+      const box = document.createElement('div');
+      box.className = 'xmats';
+      for (const w of [1, 2, 3, 4, 5]) for (const k of keys.filter((k) => worth(k) === w)) {
+        const m = state.mats[k];
+        const chip = matChip(k, `${m[1]}${showHave ? ' ' + m[0] : ''} ${dots(w)}`, false);
+        if (k === sel) chip.classList.add('sel');
+        chip.addEventListener('click', () => { pick(k); render(); });
+        box.appendChild(chip);
+      }
+      if (!box.children.length) box.innerHTML = '<div class="opt-note">Nemáš žiadny materiál, ktorý by kováč vymenil.</div>';
+      list.appendChild(box);
+    };
+    section('Dám', tradable.filter((k) => state.mats[k][0] > 0), xGive, (k) => { xGive = k; if (xWant === k) xWant = -1; }, true);
+    section('Chcem', tradable.filter((k) => k !== xGive), xWant, (k) => { xWant = k; }, false);
+
+    if (xGive < 0 || xWant < 0) return;
+    const wg = worth(xGive), ww = worth(xWant), g = gcd(wg, ww);
+    const pay = ww / g, get = wg / g, have = state.mats[xGive][0];
+    const maxTimes = Math.floor(have / pay);
+    const rate = document.createElement('div');
+    rate.className = 'xrate';
+    rate.textContent = `${pay}× ${state.mats[xGive][1]} → ${get}× ${state.mats[xWant][1]}`;
+    list.appendChild(rate);
+    const btns = document.createElement('div');
+    btns.className = 'xbtns';
+    const opts = [1, 5, 10].filter((t) => t < maxTimes);
+    for (const t of opts.concat(maxTimes > 0 ? [maxTimes] : [])) {
+      const b = document.createElement('div');
+      b.className = 'ebtn sgo';
+      b.textContent = t === maxTimes && t !== 1 ? `Všetko (${t * pay} → ${t * get})` : `${t * pay} → ${t * get}`;
+      b.addEventListener('click', () => {
+        if (busy) return;
+        busy = true;
+        request(2, xGive, xWant, t);
+      });
+      btns.appendChild(b);
     }
-    if (!state.items.length) {
-      list.innerHTML += '<div class="best-empty">Nemáš pri sebe nič, čo by sa dalo vylepšiť.</div>';
-    }
+    if (!maxTimes) btns.innerHTML = `<div class="opt-note">Na výmenu potrebuješ aspoň ${pay}× ${state.mats[xGive][1]}.</div>`;
+    list.appendChild(btns);
   }
 
   function open() {
