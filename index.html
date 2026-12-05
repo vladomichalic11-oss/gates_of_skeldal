@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skeldal">
+<title>Brány Skeldalu</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --sl: env(safe-area-inset-left); --sr: env(safe-area-inset-right);
+    --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom);
+    --gold: #d9a640; --line: #6b5a35; --btn: #1d1810; --txt: #e8dcc0;
+  }
+  html, body {
+    margin: 0; padding: 0; height: 100%; background: #000; color: var(--txt);
+    font-family: -apple-system, system-ui, sans-serif;
+    overflow: hidden; overscroll-behavior: none; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  /* ---------- layout ---------- */
+  #app { position: fixed; inset: 0; display: grid; }
+  #canvas, #hd {
+    grid-area: game; display: block; background: #000; outline: none;
+    aspect-ratio: 4 / 3; height: auto !important; justify-self: center; align-self: center;
+  }
+  /* HD filter: the game canvas still gets the touches, the filtered copy is on top */
+  #hd { display: none; pointer-events: none; z-index: 1; }
+  #app.hd #hd { display: block; }
+  #app.hd #canvas { opacity: 0; }
+  .panel { display: none; gap: 7px; box-sizing: border-box; min-height: 0; }
+  #app.playing .panel { display: grid; }
+  @media (orientation: landscape) {
+    #app {
+      grid-template-columns: 1fr auto 1fr; grid-template-areas: "a game b";
+      /* a gap on top: iOS ignores taps right at the screen edge */
+      padding: calc(var(--st) + 10px) var(--sr) 0 var(--sl);
+    }
+    #canvas, #hd { width: min(calc((100dvh - var(--st) - 10px) * 4 / 3),
+                         calc(100vw - var(--sl) - var(--sr) - 200px)) !important; }
+    #panelA { grid-area: a; padding: 0 8px 52px 4px; height: calc(100dvh - var(--st) - 10px); max-width: 160px; width: 100%; justify-self: center; }
+    #panelB { grid-area: b; padding: 0 4px 10px 8px; height: calc(100dvh - var(--st) - 10px); max-width: 220px; width: 100%; justify-self: center; }
+  }
+  @media (orientation: portrait) {
+    #app {
+      grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "game" "a";
+      /* extra space on top: iOS blurs the area right under the status bar */
+      padding: calc(var(--st) + 34px) var(--sr) var(--sb) var(--sl);
+    }
+    #canvas, #hd { width: 100% !important; align-self: start; }
+    #panelA { grid-area: a; padding: 12px 10px 48px; }
+  }
+  /* ---------- buttons ---------- */
+  .slot { border-radius: 10px; min-width: 0; min-height: 0; }
+  .slot.empty { visibility: hidden; }
+  .tb {
+    border: 1px solid var(--line); background: var(--btn); color: var(--txt);
+    font-size: 13px; font-weight: 600; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1.1; text-align: center;
+    -webkit-tap-highlight-color: transparent; touch-action: none; overflow: hidden;
+  }
+  .tb small { font-size: 10px; font-weight: 500; opacity: .7; }
+  .tb.mv { font-size: 26px; background: #241d12; }
+  .tb.active, .tb.pressed { background: #b8892f; color: #000; }
+  /* editing */
+  #app.editing .slot.empty { visibility: visible; border: 1px dashed #5a4a2a; background: rgba(60,45,20,.25); }
+  #app.editing .slot { outline: 1px dashed rgba(217,166,64,.5); outline-offset: -1px; }
+  #app.editing .slot.picking { outline: 2px solid var(--gold); }
+  #lockbtn {
+    position: fixed; z-index: 6; width: 34px; height: 34px; border-radius: 17px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    background: rgba(29,24,16,.85); border: 1px solid var(--line);
+  }
+  @media (orientation: portrait) { #lockbtn { right: calc(var(--sr) + 8px); bottom: calc(var(--sb) + 6px); } }
+  @media (orientation: landscape) { #lockbtn { left: calc(var(--sl) + 6px); bottom: 8px; } }
+  #editbar {
+    position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); top: calc(var(--st) + 8px);
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px;
+    background: rgba(20,16,10,.95); border: 1px solid var(--line); font-size: 13px; white-space: nowrap;
+  }
+  @media (orientation: portrait) { #editbar > span { display: none; } }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg > div { padding: 6px 10px; }
+  .seg > div.active { background: #b8892f; color: #000; font-weight: 700; }
+  .ebtn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); }
+  .ebtn.primary { background: #b8892f; color: #000; font-weight: 700; border-color: #b8892f; }
+  #picker {
+    position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; max-height: 60dvh;
+    background: #15110b; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+    padding: 12px calc(var(--sr) + 12px) calc(var(--sb) + 12px) calc(var(--sl) + 12px);
+    display: flex; flex-direction: column; box-sizing: border-box;
+  }
+  .picker-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #picker-list { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .pick-group { font-size: 12px; opacity: .7; margin: 10px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .pick {
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px; background: var(--btn);
+    display: flex; flex-direction: column; align-items: center; text-align: center; font-weight: 700; font-size: 16px;
+  }
+  .pick small { font-size: 10px; font-weight: 500; opacity: .7; margin-top: 2px; }
+  .pick.active { background: #b8892f; color: #000; }
+  #kbd-input { position: fixed; left: -1000px; top: 0; width: 10px; height: 10px; opacity: 0; font-size: 16px; }
+  /* ---------- start screen ---------- */
+  #overlay {
+    position: fixed; inset: 0; background: #000 radial-gradient(circle at 50% 30%, #2b2112, #000 70%);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+    padding: 20px; box-sizing: border-box; text-align: center;
+  }
+  #overlay .box { max-width: 460px; }
+  #overlay h1 { font-family: Georgia, serif; color: var(--gold); margin: 0 0 6px; font-size: 30px; letter-spacing: 1px; }
+  #overlay p { line-height: 1.45; margin: 10px 0; font-size: 15px; }
+  #overlay .small { font-size: 12px; opacity: .65; }
+  .btn {
+    display: inline-block; margin: 8px 4px; padding: 13px 22px; border-radius: 10px;
+    border: 1px solid #b8892f; background: #b8892f; color: #000; font-size: 17px; font-weight: 700;
+  }
+  .btn.secondary { background: transparent; color: var(--txt); border-color: var(--line); font-size: 14px; font-weight: 500; }
+  .hidden { display: none !important; }
+  #progress { width: 100%; height: 6px; background: #2a2418; border-radius: 3px; overflow: hidden; margin-top: 12px; }
+  #progress > div { height: 100%; width: 0; background: var(--gold); transition: width .15s; }
+  #error { color: #ff8a7a; white-space: pre-wrap; text-align: left; font-size: 13px; }
+  #statbar {
+    position: fixed; z-index: 4; box-sizing: border-box; padding: 10px;
+    background: rgba(20,16,10,.96); border: 1px solid var(--gold); border-radius: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .st-title { font-size: 14px; text-align: center; }
+  .st-title b { color: var(--gold); font-size: 18px; }
+  .st-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .st-btn {
+    border: 1px solid var(--gold); background: #2a2112; color: var(--gold); border-radius: 10px;
+    font-size: 30px; font-weight: 800; line-height: 1; padding: 10px 2px 8px;
+    display: flex; flex-direction: column; align-items: center; touch-action: none;
+  }
+  .st-btn small { font-size: 12px; color: var(--txt); font-weight: 600; margin-top: 4px; }
+  .st-btn.pressed { background: #b8892f; color: #000; }
+  @media (orientation: landscape) { .st-btns { grid-template-columns: 1fr; } .st-btn { font-size: 24px; padding: 6px 2px; } }
+  .sheet {
+    position: fixed; z-index: 11; left: 0; right: 0; bottom: 0; max-height: 80dvh;
+    background: #15110b; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+    padding: 12px calc(var(--sr) + 14px) calc(var(--sb) + 14px) calc(var(--sl) + 14px);
+    display: flex; flex-direction: column; box-sizing: border-box;
+  }
+  .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .opt-title { font-size: 12px; opacity: .7; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .opt-seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .opt-seg > div { flex: 1; text-align: center; padding: 10px 4px; font-size: 14px; font-weight: 600; }
+  .opt-seg > div + div { border-left: 1px solid var(--line); }
+  .opt-seg > div.active { background: #b8892f; color: #000; }
+  .opt-row { display: flex; gap: 8px; }
+  .opt-row .ebtn { flex: 1; text-align: center; padding: 10px 6px; }
+  .opt-desc { font-size: 13px; opacity: .8; margin-top: 6px; }
+  .opt-note { font-size: 12px; opacity: .55; margin-top: 4px; }
+  .best-row { padding: 10px 0; border-bottom: 1px solid #2a2418; }
+  .best-head { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .best-head span { color: var(--gold); white-space: nowrap; }
+  .best-head em { color: #e0604a; font-style: normal; font-size: 12px; }
+  .best-bar { height: 5px; background: #2a2418; border-radius: 3px; margin: 6px 0 4px; overflow: hidden; }
+  .best-bar > div { height: 100%; background: var(--gold); }
+  .best-info { font-size: 12px; opacity: .75; }
+  .best-empty { padding: 20px 0; opacity: .7; text-align: center; }
+  .quest-desc { font-size: 13px; margin: 3px 0 2px; }
+  .quest-done b { color: var(--gold); }
+  .ach-count { font-size: 13px; opacity: .75; margin: 4px 0 8px; }
+  .ach-row { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid #2a2418; opacity: .55; }
+  .ach-row.done { opacity: 1; }
+  .ach-row.done b { color: var(--gold); }
+  .ach-icon { font-size: 24px; width: 30px; text-align: center; }
+  .ach-desc { font-size: 12px; opacity: .8; margin-top: 2px; }
+  #smith { max-height: 92dvh; }
+  #smith .picker-head span { color: var(--gold); font-weight: 700; margin-left: auto; margin-right: 12px; }
+  #smith-pic { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; max-height: 26dvh; object-fit: cover; }
+  #smith-mats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  #smith-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; position: sticky; top: -1px; z-index: 2;
+                background: #15110b; padding: 6px 0; }
+  .stab { padding: 7px 12px; border-radius: 999px; border: 1px solid #4a3f2c; color: #d8cbb0; font-size: 15px; cursor: pointer; }
+  .stab.on { background: var(--gold, #b38e45); color: #1a140c; border-color: transparent; font-weight: 700; }
+  .xmats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .xmats .smat { cursor: pointer; }
+  .xmats .smat.sel { outline: 2px solid var(--gold, #b38e45); }
+  .xrate { margin: 12px 0 8px; font-size: 17px; font-weight: 700; color: var(--gold, #b38e45); }
+  .xbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .xbtns .sgo { flex: 1 1 40%; }
+  .smat { display: flex; align-items: center; gap: 3px; font-size: 12px; background: #211a10; border-radius: 8px; padding: 2px 6px 2px 2px; }
+  .smat canvas { width: 22px; height: 27px; }
+  .smat.zero { opacity: .35; }
+  #elfir { max-height: 92dvh; }
+  #elfir .picker-head span { color: var(--gold); font-weight: 700; margin-left: auto; margin-right: 12px; font-size: 13px; }
+  #elfir-pic { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; max-height: 26dvh; object-fit: cover; object-position: 50% 30%; }
+  .elf-quote { font-style: italic; opacity: .85; font-size: 14px; margin: 2px 0 4px; }
+  .elf-sketches { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 2px; }
+  .elf-sketch { width: 118px; height: 118px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .ebtn.disabled { opacity: .4; }
+  .shero { font-size: 12px; opacity: .7; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .sitem { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #2a2418; }
+  .sitem > canvas { width: 45px; height: 55px; flex: none; background: #0c0905; border-radius: 6px; }
+  .sitem .sbody { flex: 1; min-width: 0; }
+  .sitem .sname { font-size: 15px; font-weight: 700; }
+  .sitem .sname em { color: var(--gold); font-style: normal; }
+  .sitem .swear { font-size: 11px; opacity: .6; margin-left: 6px; font-weight: 400; }
+  .sstats { font-size: 13px; margin: 3px 0; line-height: 1.45; }
+  .sstats b { color: #8fd18a; }
+  .scost { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .scost .smat { background: #2a2014; }
+  .scost .miss { color: #e0604a; }
+  .sgo { margin-top: 6px; text-align: center; padding: 9px; }
+  .sgo.off { opacity: .4; }
+  .smax { color: var(--gold); font-size: 13px; }
+  #toast {
+    position: fixed; left: 50%; top: calc(var(--st) + 64px); transform: translateX(-50%); z-index: 5;
+    background: rgba(20,16,10,.92); border: 1px solid var(--line); color: var(--txt);
+    padding: 8px 14px; border-radius: 10px; font-size: 14px; pointer-events: none;
+    max-width: 86vw; text-align: center; line-height: 1.35;
+    opacity: 0; transition: opacity .25s;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <canvas id="hd"></canvas>
+  <div id="panelA" class="panel"></div>
+  <div id="panelB" class="panel"></div>
+</div>
+<div id="lockbtn" class="hidden">🔒</div>
+<div id="options" class="sheet hidden">
+  <div class="picker-head"><b>Možnosti</b><div class="ebtn" id="options-close">Hotovo</div></div>
+  <div class="sheet-body">
+    <div class="opt-title">Obťažnosť</div>
+    <div id="opt-difficulty"></div>
+    <div class="opt-note">Platí pre príšery na mapách, na ktoré prídeš odteraz.</div>
+    <div class="opt-title">Hlad a smäd</div>
+    <div id="opt-hunger"></div>
+    <div class="opt-title">Stav nepriateľa</div>
+    <div id="opt-lives"></div>
+    <div class="opt-title">Uložené hry</div>
+    <div class="opt-row">
+      <div class="ebtn" id="opt-backup">Zálohovať</div>
+      <div class="ebtn" id="opt-restore">Obnoviť zo zálohy</div>
+    </div>
+    <div class="opt-note">Záloha uloží všetky pozície aj nastavenia do jedného súboru – ulož si ho do Súborov alebo iCloudu.</div>
+  </div>
+</div>
+<div id="bestiary" class="sheet hidden">
+  <div class="picker-head"><b>Bestiár</b><div class="ebtn" id="bestiary-close">Zavrieť</div></div>
+  <div class="sheet-body" id="bestiary-list"></div>
+</div>
+<div id="smith" class="sheet hidden">
+  <div class="picker-head"><b>Kováč</b><span id="smith-money"></span><div class="ebtn" id="smith-close">Zavrieť</div></div>
+  <div class="sheet-body" id="smith-body">
+    <img id="smith-pic" src="kovac.jpg" alt="">
+    <div id="smith-mats"></div>
+    <div id="smith-tabs"></div>
+    <div id="smith-list"></div>
+  </div>
+</div>
+<div id="elfir" class="sheet hidden">
+  <div class="picker-head"><b>Elfir</b><span id="elfir-rank"></span><div class="ebtn" id="elfir-close">Zavrieť</div></div>
+  <div class="sheet-body">
+    <img id="elfir-pic" src="elfir.jpg" alt="">
+    <div id="elfir-list"></div>
+  </div>
+</div>
+<div id="quests" class="sheet hidden">
+  <div class="picker-head"><b>Výpravy a výzvy</b><div class="ebtn" id="quests-close">Zavrieť</div></div>
+  <div class="sheet-body" id="quests-list"></div>
+</div>
+<div id="achievements" class="sheet hidden">
+  <div class="picker-head"><b>Úspechy</b><div class="ebtn" id="achievements-close">Zavrieť</div></div>
+  <div class="sheet-body" id="achievements-list"></div>
+</div>
+<div id="statbar" class="hidden">
+  <div class="st-title">Body na rozdelenie: <b id="st-points">0</b></div>
+  <div class="st-btns">
+    <div class="st-btn" data-stat="0">+<small>Sila</small></div>
+    <div class="st-btn" data-stat="1">+<small>Mágia</small></div>
+    <div class="st-btn" data-stat="2">+<small>Pohyb</small></div>
+    <div class="st-btn" data-stat="3">+<small>Obratnosť</small></div>
+  </div>
+</div>
+<div id="editbar" class="hidden">
+  <span>Upravuješ:</span>
+  <div class="seg"><div data-mode="explore">Prieskum</div><div data-mode="battle">Boj</div></div>
+  <div class="ebtn" id="edit-reset">Predvolené</div>
+  <div class="ebtn primary" id="edit-done">Hotovo 🔒</div>
+</div>
+<div id="picker" class="hidden">
+  <div class="picker-head"><b>Vyber ovládací prvok</b><div class="ebtn" id="picker-close">Zavrieť</div></div>
+  <div id="picker-list"></div>
+</div>
+<div id="toast"></div>
+<input id="kbd-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+
+<div id="overlay">
+  <div class="box">
+    <h1>Brány Skeldalu</h1>
+    <div class="small">webová verzia · <span id="build">web-95-d82132a</span></div>
+    <p id="status">Načítavam…</p>
+    <div id="progress" class="hidden"><div></div></div>
+    <div id="actions"></div>
+    <p id="error" class="hidden"></p>
+  </div>
+</div>
+<input id="file-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="position:fixed;left:-1000px;top:0;width:1px;height:1px;opacity:0">
+
+<script src="filter.js?v=web-95-d82132a"></script>
+<script src="controls.js?v=web-95-d82132a"></script>
+<script src="gestures.js?v=web-95-d82132a"></script>
+<script src="smith.js?v=web-95-d82132a"></script>
+<script src="elfir.js?v=web-95-d82132a"></script>
+<script src="extras.js?v=web-95-d82132a"></script>
+<script src="app.js?v=web-95-d82132a"></script>
+</body>
+</html>
