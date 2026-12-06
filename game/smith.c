@@ -545,6 +545,30 @@ static const char *smith_do_exchange(int give, int want, int times) {
 }
 
 /* ------------------------------------------------------------------------
+ * selling upgraded items: shops pay for the original item, plus the gold
+ * of all its upgrades and the materials at their worth
+ * ------------------------------------------------------------------------ */
+
+static int32_t material_gold(int k) {
+    static const int32_t by_worth[] = {500, 50, 150, 250, 350, 500};   // 0: materials of the great bosses
+    int w = material_worth(k);
+    return by_worth[w >= 0 && w <= 5 ? w : 0];
+}
+
+int32_t smith_upgrade_value(int item) {
+    int lvl = item_upgrade_level(item), base = item_base_id(item), l, i;
+    int32_t sum = 0;
+    if (lvl <= 0 || base == item) return 0;
+    for (l = 1; l <= lvl; l++) {
+        UPGRADE_COST c;
+        upgrade_cost(glob_items + base - 1, l, &c);
+        sum += c.gold;
+        for (i = 0; i < c.n; i++) sum += c.count[i] * material_gold(c.mat[i]);
+    }
+    return sum;
+}
+
+/* ------------------------------------------------------------------------
  * requests from the page (main thread) -> game thread
  * ------------------------------------------------------------------------ */
 

@@ -2745,12 +2745,13 @@ static void rebuild_keepers_items()
 
 static int make_offer(int i)
   {
-  int j;
-  i--;
+  int j, item = i;
+  i = item_base_id(item) - 1;    // web: an upgraded item is sold as its original...
   for(j=0;j<cur_shop->list_size;j++)
      {
      const TPRODUCT *p=cur_shop->list+j;
-     if (p->item==i && p->trade_flags & SHP_BUY) return p->cena-(p->cena*cur_shop->koef/100);
+     if (p->item==i && p->trade_flags & SHP_BUY)
+        return p->cena-(p->cena*cur_shop->koef/100) + smith_upgrade_value(item);   // ...plus its upgrades
      }
   return 0;
   }
@@ -2770,7 +2771,7 @@ static int get_sell_price(int i) //cislo predmetu
 static const TPRODUCT *find_sell_product(int i) //cislo predmetu
   {
   int j;
-  i--;
+  i = item_base_id(i) - 1;
   for(j=0;j<cur_shop->list_size;j++)
      {
      const TPRODUCT *p=cur_shop->list+j;
@@ -2798,6 +2799,7 @@ static void sell_item(int i)
 static void buy_item(int i)
   {
   int j;
+  i = item_base_id(i);     // web: the shop gets the original of an upgraded item
   i--;
   for(j=0;j<cur_shop->list_size;j++)
      {
